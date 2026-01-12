@@ -1,20 +1,51 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useGoals, GoalCategory } from "@/hooks/useGoals";
+
+const CATEGORIES: { value: GoalCategory; label: string; emoji: string }[] = [
+  { value: "career", label: "Career", emoji: "💼" },
+  { value: "fitness", label: "Fitness", emoji: "💪" },
+  { value: "skill", label: "Skill Development", emoji: "🎯" },
+  { value: "money", label: "Money", emoji: "💰" },
+  { value: "discipline", label: "Discipline", emoji: "🧘" },
+];
 
 const SetupGoal = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const [searchParams] = useSearchParams();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [goal, setGoal] = useState("");
+  
+  const { createGoal, getActiveGoals, getPrimaryGoal, isLoading } = useGoals();
+  
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<GoalCategory>("discipline");
+  const [isPrimary, setIsPrimary] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   const MAX_CHARS = 120;
+  const activeGoals = getActiveGoals();
+  const hasPrimaryGoal = !!getPrimaryGoal();
+
+  // If no primary goal exists, force this to be primary
+  useEffect(() => {
+    if (!isLoading && !hasPrimaryGoal) {
+      setIsPrimary(true);
+    }
+  }, [isLoading, hasPrimaryGoal]);
 
   // Auto-focus input on mount
   useEffect(() => {
@@ -23,18 +54,18 @@ const SetupGoal = () => {
     }
   }, []);
 
-  const handleGoalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     if (value.length <= MAX_CHARS) {
-      setGoal(value);
+      setTitle(value);
       setError("");
     }
   };
 
   const handleSubmit = async () => {
-    const trimmedGoal = goal.trim();
+    const trimmedTitle = title.trim();
     
-    if (!trimmedGoal) {
+    if (!trimmedTitle) {
       setError("Goal cannot be empty");
       return;
     }
@@ -42,23 +73,11 @@ const SetupGoal = () => {
     setIsSubmitting(true);
     
     try {
-      // TODO: Save to Supabase when database is connected
-      // For now, store in localStorage as placeholder
-      localStorage.setItem("jaago_goal", trimmedGoal);
-      localStorage.setItem("jaago_goal_created_at", new Date().toISOString());
+      const goal = await createGoal(trimmedTitle, category, isPrimary || !hasPrimaryGoal);
       
-      toast({
-        title: "Goal Set! 🔥",
-        description: "Your 30-day journey begins now.",
-      });
-      
-      navigate("/home");
-    } catch (err) {
-      toast({
-        title: "Error",
-        description: "Failed to save goal. Please try again.",
-        variant: "destructive",
-      });
+      if (goal) {
+        navigate("/home");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -77,27 +96,30 @@ const SetupGoal = () => {
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <h1 className="font-['Poppins'] text-xl font-bold text-foreground">
-          Set Your Goal
+          {activeGoals.length === 0 ? "Set Your Goal" : "Add New Goal"}
         </h1>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1">
-        <Card className="mb-6">
+      <div className="flex-1 space-y-6">
+        {/* Title Card */}
+        <Card>
           <CardContent className="pt-6">
             <h2 className="mb-2 text-center font-['Poppins'] text-lg font-semibold text-foreground">
-              What is the ONE goal that will change your life?
+              {activeGoals.length === 0 
+                ? "What is the ONE goal that will change your life?"
+                : "What's your next goal?"}
             </h2>
             <p className="mb-6 text-center text-sm text-muted-foreground">
-              This goal defines your next 30 days
+              Be specific and committed
             </p>
 
             <div className="space-y-2">
               <Input
                 ref={inputRef}
                 placeholder="e.g., Crack JEE Advanced with AIR under 1000"
-                value={goal}
-                onChange={handleGoalChange}
+                value={title}
+                onChange={handleTitleChange}
                 className={`text-base ${error ? "border-destructive" : ""}`}
                 maxLength={MAX_CHARS}
               />
@@ -111,17 +133,60 @@ const SetupGoal = () => {
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {goal.length}/{MAX_CHARS}
+                  {title.length}/{MAX_CHARS}
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
 
+        {/* Category Selection */}
+        <Card>
+          <CardContent className="pt-6">
+            <Label className="mb-3 block text-sm font-medium">Category</Label>
+            <Select value={category} onValueChange={(v) => setCategory(v as GoalCategory)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORIES.map((cat) => (
+                  <SelectItem key={cat.value} value={cat.value}>
+                    <span className="flex items-center gap-2">
+                      <span>{cat.emoji}</span>
+                      <span>{cat.label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
+
+        {/* Primary Goal Toggle */}
+        {hasPrimaryGoal && (
+          <Card>
+            <CardContent className="flex items-center justify-between py-4">
+              <div className="flex items-center gap-3">
+                <Star className={`h-5 w-5 ${isPrimary ? "text-primary fill-primary" : "text-muted-foreground"}`} />
+                <div>
+                  <p className="font-medium text-foreground">Set as Primary Goal</p>
+                  <p className="text-xs text-muted-foreground">
+                    Your main focus - shown on home
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={isPrimary}
+                onCheckedChange={setIsPrimary}
+              />
+            </CardContent>
+          </Card>
+        )}
+
         {/* Warning */}
-        <div className="mb-6 rounded-lg bg-destructive/10 p-4">
+        <div className="rounded-lg bg-destructive/10 p-4">
           <p className="text-center text-sm font-medium text-destructive">
-            ⚠️ You can change this only after 30 days
+            ⚠️ You can modify this only after 30 days
           </p>
         </div>
       </div>
@@ -129,11 +194,11 @@ const SetupGoal = () => {
       {/* Submit Button */}
       <Button
         onClick={handleSubmit}
-        disabled={isSubmitting || !goal.trim()}
-        className="w-full py-6 text-lg font-semibold"
+        disabled={isSubmitting || !title.trim()}
+        className="w-full py-6 text-lg font-semibold mt-6"
         size="lg"
       >
-        {isSubmitting ? "Saving..." : "Confirm Goal"}
+        {isSubmitting ? "Creating..." : "Create Goal"}
       </Button>
     </div>
   );

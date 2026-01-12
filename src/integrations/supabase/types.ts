@@ -55,30 +55,80 @@ export type Database = {
           },
         ]
       }
+      goal_streaks: {
+        Row: {
+          created_at: string
+          current_streak: number
+          goal_id: string
+          id: string
+          last_completed_date: string | null
+          longest_streak: number
+          streak_broken_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_streak?: number
+          goal_id: string
+          id?: string
+          last_completed_date?: string | null
+          longest_streak?: number
+          streak_broken_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_streak?: number
+          goal_id?: string
+          id?: string
+          last_completed_date?: string | null
+          longest_streak?: number
+          streak_broken_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_streaks_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       goals: {
         Row: {
           can_edit_after: string
+          category: Database["public"]["Enums"]["goal_category"] | null
           created_at: string
           id: string
           is_active: boolean
+          is_primary: boolean
           title: string
           updated_at: string
           user_id: string
         }
         Insert: {
           can_edit_after?: string
+          category?: Database["public"]["Enums"]["goal_category"] | null
           created_at?: string
           id?: string
           is_active?: boolean
+          is_primary?: boolean
           title: string
           updated_at?: string
           user_id: string
         }
         Update: {
           can_edit_after?: string
+          category?: Database["public"]["Enums"]["goal_category"] | null
           created_at?: string
           id?: string
           is_active?: boolean
+          is_primary?: boolean
           title?: string
           updated_at?: string
           user_id?: string
@@ -203,6 +253,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          notification_enabled: boolean
           onboarding_completed: boolean
           updated_at: string
           username: string | null
@@ -212,6 +263,7 @@ export type Database = {
           created_at?: string
           id: string
           name: string
+          notification_enabled?: boolean
           onboarding_completed?: boolean
           updated_at?: string
           username?: string | null
@@ -221,6 +273,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          notification_enabled?: boolean
           onboarding_completed?: boolean
           updated_at?: string
           username?: string | null
@@ -271,7 +324,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      goal_category: "career" | "fitness" | "skill" | "money" | "discipline"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -398,6 +451,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      goal_category: ["career", "fitness", "skill", "money", "discipline"],
+    },
   },
 } as const
