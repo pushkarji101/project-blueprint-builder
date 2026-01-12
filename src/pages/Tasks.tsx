@@ -1,95 +1,167 @@
 import { useState, useEffect } from "react";
-import { Plus, CheckCircle2, Circle } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { Plus, CheckCircle2, Circle, Edit2, Trash2, ChevronDown, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
-
-interface DailyTask {
-  id: string;
-  title: string;
-  completed: boolean;
-  date: string;
-}
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useGoals, Goal } from "@/hooks/useGoals";
+import { useTasks, DailyTask } from "@/hooks/useTasks";
 
 const Tasks = () => {
-  const { toast } = useToast();
-  const [task, setTask] = useState<DailyTask | null>(null);
+  const location = useLocation();
+  const { goals, isLoading: goalsLoading, getActiveGoals, getGoalStreak } = useGoals();
+  const { tasks, isLoading: tasksLoading, createTask, updateTask, toggleTask, deleteTask } = useTasks();
+  
+  const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [goal, setGoal] = useState<string | null>(null);
+  const [editingTask, setEditingTask] = useState<DailyTask | null>(null);
+  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
 
-  const today = new Date().toISOString().split("T")[0];
+  const activeGoals = getActiveGoals();
 
+  // Set initial goal from navigation state or first active goal
   useEffect(() => {
-    // Load goal from localStorage
-    const savedGoal = localStorage.getItem("jaago_goal");
-    setGoal(savedGoal);
-
-    // Load today's task from localStorage
-    const savedTask = localStorage.getItem(`jaago_task_${today}`);
-    if (savedTask) {
-      setTask(JSON.parse(savedTask));
+    if (!goalsLoading && activeGoals.length > 0) {
+      const stateGoalId = location.state?.goalId;
+      if (stateGoalId) {
+        const goal = activeGoals.find(g => g.id === stateGoalId);
+        if (goal) {
+          setSelectedGoal(goal);
+          return;
+        }
+      }
+      // Default to primary goal or first active goal
+      const primaryGoal = activeGoals.find(g => g.is_primary);
+      setSelectedGoal(primaryGoal || activeGoals[0]);
     }
-  }, [today]);
+  }, [goalsLoading, activeGoals, location.state]);
 
-  const handleAddTask = () => {
-    const trimmedTitle = newTaskTitle.trim();
-    if (!trimmedTitle) return;
+  const goalTasks = selectedGoal 
+    ? tasks.filter(t => t.goal_id === selectedGoal.id)
+    : [];
 
-    const newTask: DailyTask = {
-      id: crypto.randomUUID(),
-      title: trimmedTitle,
-      completed: false,
-      date: today,
-    };
+  const completedCount = goalTasks.filter(t => t.completed).length;
+  const streak = selectedGoal ? getGoalStreak(selectedGoal.id) : null;
 
-    localStorage.setItem(`jaago_task_${today}`, JSON.stringify(newTask));
-    setTask(newTask);
+  const handleAddTask = async () => {
+    if (!newTaskTitle.trim() || !selectedGoal) return;
+    await createTask(newTaskTitle.trim(), selectedGoal.id);
     setNewTaskTitle("");
-    setIsDialogOpen(false);
-
-    toast({
-      title: "Task Added! 💪",
-      description: "Complete it before midnight.",
-    });
+    setIsAddDialogOpen(false);
   };
 
-  const handleToggleTask = () => {
-    if (!task) return;
+  const handleEditTask = async () => {
+    if (!editingTask || !newTaskTitle.trim()) return;
+    await updateTask(editingTask.id, { title: newTaskTitle.trim() });
+    setNewTaskTitle("");
+    setEditingTask(null);
+    setIsEditDialogOpen(false);
+  };
 
-    const updatedTask = {
-      ...task,
-      completed: !task.completed,
-    };
+  const handleDeleteTask = async () => {
+    if (!deletingTaskId) return;
+    await deleteTask(deletingTaskId);
+    setDeletingTaskId(null);
+    setIsDeleteDialogOpen(false);
+  };
 
-    localStorage.setItem(`jaago_task_${today}`, JSON.stringify(updatedTask));
-    setTask(updatedTask);
+  const openEditDialog = (task: DailyTask) => {
+    if (task.completed) return; // Can't edit completed tasks
+    setEditingTask(task);
+    setNewTaskTitle(task.title);
+    setIsEditDialogOpen(true);
+  };
 
-    if (updatedTask.completed) {
-      // Update streak
-      const currentStreak = parseInt(localStorage.getItem("jaago_streak") || "0");
-      localStorage.setItem("jaago_streak", String(currentStreak + 1));
-      localStorage.setItem("jaago_last_completed", today);
+  const openDeleteDialog = (taskId: string, completed: boolean) => {
+    if (completed) return; // Can't delete completed tasks
+    setDeletingTaskId(taskId);
+    setIsDeleteDialogOpen(true);
+  };
 
-      toast({
-        title: "Task Completed! 🔥",
-        description: "Your streak is growing!",
-      });
+  const getCategoryEmoji = (category: string) => {
+    switch (category) {
+      case "career": return "💼";
+      case "fitness": return "💪";
+      case "skill": return "🎯";
+      case "money": return "💰";
+      case "discipline": return "🧘";
+      default: return "🎯";
     }
   };
+
+  const isLoading = goalsLoading || tasksLoading;
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col px-4 py-6 safe-top">
+        <Skeleton className="mb-6 h-8 w-48" />
+        <Skeleton className="mb-4 h-12 w-full" />
+        <Skeleton className="mb-4 h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+
+  if (activeGoals.length === 0) {
+    return (
+      <div className="flex flex-col px-4 py-6 safe-top">
+        <div className="mb-6">
+          <p className="text-sm text-muted-foreground">
+            {new Date().toLocaleDateString("en-IN", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+          </p>
+          <h1 className="font-['Poppins'] text-xl font-bold text-foreground">
+            Daily Tasks
+          </h1>
+        </div>
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center py-8">
+            <p className="mb-4 text-center text-muted-foreground">
+              Create a goal first to add tasks
+            </p>
+            <Button onClick={() => window.location.href = "/setup-goal"}>
+              Create Goal
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col px-4 py-6 safe-top">
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4">
         <p className="text-sm text-muted-foreground">
           {new Date().toLocaleDateString("en-IN", {
             weekday: "long",
@@ -98,99 +170,219 @@ const Tasks = () => {
           })}
         </p>
         <h1 className="font-['Poppins'] text-xl font-bold text-foreground">
-          Today's Task
+          Daily Tasks
         </h1>
       </div>
 
-      {/* Goal Reference */}
-      {goal && (
-        <Card className="mb-6 border-primary/20 bg-primary/5">
-          <CardContent className="py-3">
-            <p className="text-xs text-muted-foreground">Your Goal:</p>
-            <p className="text-sm font-medium text-foreground line-clamp-2">
-              {goal}
-            </p>
+      {/* Goal Selector */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" className="w-full justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <span>{getCategoryEmoji(selectedGoal?.category || "discipline")}</span>
+              <span className="truncate">{selectedGoal?.title || "Select Goal"}</span>
+              {selectedGoal?.is_primary && (
+                <Badge variant="secondary" className="text-xs">Primary</Badge>
+              )}
+            </div>
+            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-[calc(100vw-32px)]">
+          {activeGoals.map((goal) => (
+            <DropdownMenuItem
+              key={goal.id}
+              onClick={() => setSelectedGoal(goal)}
+              className="flex items-center justify-between"
+            >
+              <div className="flex items-center gap-2">
+                <span>{getCategoryEmoji(goal.category || "discipline")}</span>
+                <span className="truncate">{goal.title}</span>
+              </div>
+              {goal.is_primary && (
+                <Badge variant="secondary" className="text-xs ml-2">Primary</Badge>
+              )}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* Goal Stats */}
+      {selectedGoal && (
+        <Card className="mb-4 border-primary/20 bg-primary/5">
+          <CardContent className="flex items-center justify-between py-3">
+            <div>
+              <p className="text-xs text-muted-foreground">Current Streak</p>
+              <div className="flex items-center gap-1">
+                <Flame className={`h-4 w-4 ${(streak?.current_streak || 0) > 0 ? "text-primary" : "text-muted-foreground"}`} />
+                <span className="font-bold text-foreground">{streak?.current_streak || 0} days</span>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Today's Progress</p>
+              <span className="font-bold text-foreground">
+                {completedCount}/{goalTasks.length} tasks
+              </span>
+            </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Task Card */}
-      {task ? (
-        <Card
-          className={`mb-6 cursor-pointer transition-all ${
-            task.completed
-              ? "border-green-500/50 bg-green-500/10"
-              : "border-border"
-          }`}
-          onClick={handleToggleTask}
-        >
-          <CardContent className="flex items-center gap-4 py-6">
-            {task.completed ? (
-              <CheckCircle2 className="h-8 w-8 shrink-0 text-green-500" />
-            ) : (
-              <Circle className="h-8 w-8 shrink-0 text-muted-foreground" />
-            )}
-            <div className="flex-1">
-              <p
-                className={`text-lg font-medium ${
-                  task.completed
-                    ? "text-green-600 line-through"
-                    : "text-foreground"
-                }`}
-              >
-                {task.title}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {task.completed ? "Completed! 🔥" : "Tap to complete"}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Tasks List */}
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="font-['Poppins'] text-base font-semibold text-foreground">
+          Tasks for Today
+        </h2>
+        <Button size="sm" onClick={() => setIsAddDialogOpen(true)}>
+          <Plus className="h-4 w-4 mr-1" />
+          Add
+        </Button>
+      </div>
+
+      {goalTasks.length > 0 ? (
+        <div className="space-y-2">
+          {goalTasks.map((task) => (
+            <Card
+              key={task.id}
+              className={`transition-all ${
+                task.completed
+                  ? "border-green-500/50 bg-green-500/10"
+                  : "border-border"
+              }`}
+            >
+              <CardContent className="flex items-center gap-3 py-3">
+                <button
+                  onClick={() => toggleTask(task.id)}
+                  className="shrink-0"
+                >
+                  {task.completed ? (
+                    <CheckCircle2 className="h-6 w-6 text-green-500" />
+                  ) : (
+                    <Circle className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors" />
+                  )}
+                </button>
+                <div className="flex-1 min-w-0">
+                  <p
+                    className={`font-medium ${
+                      task.completed
+                        ? "text-green-600 line-through"
+                        : "text-foreground"
+                    }`}
+                  >
+                    {task.title}
+                  </p>
+                </div>
+                {!task.completed && (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => openEditDialog(task)}
+                    >
+                      <Edit2 className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => openDeleteDialog(task.id, task.completed)}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : (
-        <Card className="mb-6 border-dashed">
+        <Card className="border-dashed">
           <CardContent className="flex flex-col items-center py-8">
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
               <Plus className="h-8 w-8 text-primary" />
             </div>
-            <h3 className="mb-2 font-medium text-foreground">No task for today</h3>
+            <h3 className="mb-2 font-medium text-foreground">No tasks for today</h3>
             <p className="mb-4 text-center text-sm text-muted-foreground">
-              Set one task that moves you closer to your goal
+              Add tasks to track your progress towards this goal
             </p>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>Add Daily Task</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add Today's Task</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4 pt-4">
-                  <Input
-                    placeholder="e.g., Study DSA for 2 hours"
-                    value={newTaskTitle}
-                    onChange={(e) => setNewTaskTitle(e.target.value)}
-                    autoFocus
-                  />
-                  <Button
-                    onClick={handleAddTask}
-                    disabled={!newTaskTitle.trim()}
-                    className="w-full"
-                  >
-                    Save Task
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+            <Button onClick={() => setIsAddDialogOpen(true)}>Add Task</Button>
           </CardContent>
         </Card>
       )}
 
-      {/* Motivation */}
-      <div className="rounded-lg bg-muted/50 p-4">
+      {/* Info Card */}
+      <div className="mt-6 rounded-lg bg-muted/50 p-4">
         <p className="text-center text-sm font-medium text-muted-foreground">
-          "Don't break the chain." 🔗
+          Complete ALL tasks to increase your streak 🔥
         </p>
       </div>
+
+      {/* Add Task Dialog */}
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Task</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <Input
+              placeholder="e.g., Study DSA for 2 hours"
+              value={newTaskTitle}
+              onChange={(e) => setNewTaskTitle(e.target.value)}
+              autoFocus
+              onKeyDown={(e) => e.key === "Enter" && handleAddTask()}
+            />
+            <Button
+              onClick={handleAddTask}
+              disabled={!newTaskTitle.trim()}
+              className="w-full"
+            >
+              Add Task
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Task Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Task</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <Input
+              placeholder="Task title"
+              value={newTaskTitle}
+              onChange={(e) => setNewTaskTitle(e.target.value)}
+              autoFocus
+              onKeyDown={(e) => e.key === "Enter" && handleEditTask()}
+            />
+            <Button
+              onClick={handleEditTask}
+              disabled={!newTaskTitle.trim()}
+              className="w-full"
+            >
+              Save Changes
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Task?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteTask}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
