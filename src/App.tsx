@@ -13,6 +13,10 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Onboarding from "./pages/Onboarding";
 import Home from "./pages/Home";
+import Tasks from "./pages/Tasks";
+import MutualGoals from "./pages/MutualGoals";
+import Profile from "./pages/Profile";
+import SetupGoal from "./pages/SetupGoal";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,10 +40,11 @@ const App = () => (
             {/* Protected routes with bottom navigation */}
             <Route element={<AppLayout />}>
               <Route path="/home" element={<Home />} />
-              <Route path="/tasks" element={<Home />} />
-              <Route path="/mutual-goals" element={<Home />} />
-              <Route path="/profile" element={<Home />} />
-              <Route path="/setup-goal" element={<Home />} />
+              <Route path="/tasks" element={<Tasks />} />
+              <Route path="/mutual-goals" element={<MutualGoals />} />
+              <Route path="/groups" element={<MutualGoals />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/setup-goal" element={<SetupGoal />} />
             </Route>
 
             {/* Catch all */}

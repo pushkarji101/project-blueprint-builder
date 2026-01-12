@@ -38,7 +38,7 @@ export const BottomNavigation = () => {
           label="Tasks"
         />
         <NavItem
-          to="/mutual-goals"
+          to="/groups"
           icon={<Users className="h-5 w-5" />}
           label="Groups"
         />
