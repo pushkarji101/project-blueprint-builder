@@ -68,10 +68,11 @@ const Register = () => {
         }
       } else {
         toast({
-          title: "Account created!",
-          description: "Please check your email to verify your account.",
+          title: "Check your email!",
+          description: "We've sent you a verification link. Please click it to activate your account.",
         });
-        navigate("/onboarding");
+        // Don't auto-navigate - wait for email verification
+        navigate("/login");
       }
     } catch (error) {
       toast({
