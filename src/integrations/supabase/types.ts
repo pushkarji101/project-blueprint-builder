@@ -135,6 +135,50 @@ export type Database = {
         }
         Relationships: []
       }
+      group_member_streaks: {
+        Row: {
+          created_at: string
+          current_streak: number
+          id: string
+          last_completed_date: string | null
+          longest_streak: number
+          mutual_goal_id: string
+          streak_broken_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_streak?: number
+          id?: string
+          last_completed_date?: string | null
+          longest_streak?: number
+          mutual_goal_id: string
+          streak_broken_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_streak?: number
+          id?: string
+          last_completed_date?: string | null
+          longest_streak?: number
+          mutual_goal_id?: string
+          streak_broken_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_member_streaks_mutual_goal_id_fkey"
+            columns: ["mutual_goal_id"]
+            isOneToOne: false
+            referencedRelation: "mutual_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mutual_goal_daily_status: {
         Row: {
           completed_at: string | null
@@ -217,6 +261,7 @@ export type Database = {
           end_date: string
           id: string
           invite_code: string
+          invite_link: string | null
           is_active: boolean
           start_date: string
           title: string
@@ -229,6 +274,7 @@ export type Database = {
           end_date: string
           id?: string
           invite_code?: string
+          invite_link?: string | null
           is_active?: boolean
           start_date?: string
           title: string
@@ -241,6 +287,7 @@ export type Database = {
           end_date?: string
           id?: string
           invite_code?: string
+          invite_link?: string | null
           is_active?: boolean
           start_date?: string
           title?: string

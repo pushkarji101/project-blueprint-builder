@@ -1,18 +1,35 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Users, Link2, ArrowRight, Copy, Share2, MessageCircle, Flame, Check, X, ChevronRight } from "lucide-react";
+import {
+  Plus,
+  Users,
+  Link2,
+  ArrowRight,
+  Copy,
+  Share2,
+  MessageCircle,
+  Flame,
+  Check,
+  X,
+  Loader2,
+  LogOut,
+  Trophy,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -21,6 +38,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useMutualGoals, MutualGoal } from "@/hooks/useMutualGoals";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -29,40 +57,39 @@ const MutualGoals = () => {
   const { user } = useAuth();
   const {
     mutualGoals,
-    members,
     dailyStatus,
     isLoading,
     createMutualGoal,
     joinMutualGoal,
-    fetchMembers,
+    leaveMutualGoal,
+    updateDailyStatus,
     fetchDailyStatus,
     copyInviteLink,
+    copyInviteCode,
     shareToWhatsApp,
     shareNative,
+    getMembersWithStreaks,
+    getUserStatus,
+    getUserStreak,
+    isAdmin,
   } = useMutualGoals();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isJoinOpen, setIsJoinOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState<MutualGoal | null>(null);
-  
+  const [expandedGoal, setExpandedGoal] = useState<string | null>(null);
+
   const [newGoalTitle, setNewGoalTitle] = useState("");
   const [newGoalDescription, setNewGoalDescription] = useState("");
   const [duration, setDuration] = useState<string>("");
   const [inviteCode, setInviteCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Fetch members and status for each goal
-  useEffect(() => {
-    mutualGoals.forEach((goal) => {
-      fetchMembers(goal.id);
-      fetchDailyStatus(goal.id);
-    });
-  }, [mutualGoals]);
+  const [completingGoalId, setCompletingGoalId] = useState<string | null>(null);
 
   const handleCreateGoal = async () => {
     if (!newGoalTitle.trim() || !duration) return;
-    
+
     setIsSubmitting(true);
     const goal = await createMutualGoal(
       newGoalTitle.trim(),
@@ -76,7 +103,6 @@ const MutualGoals = () => {
       setNewGoalDescription("");
       setDuration("");
       setIsCreateOpen(false);
-      // Open share dialog for the new goal
       setSelectedGoal(goal);
       setIsShareOpen(true);
     }
@@ -84,7 +110,7 @@ const MutualGoals = () => {
 
   const handleJoinGoal = async () => {
     if (!inviteCode.trim()) return;
-    
+
     setIsSubmitting(true);
     const success = await joinMutualGoal(inviteCode.trim());
     setIsSubmitting(false);
@@ -95,10 +121,23 @@ const MutualGoals = () => {
     }
   };
 
-  const handleShare = async (goal: MutualGoal, method: "copy" | "whatsapp" | "native") => {
+  const handleCompleteDaily = async (goalId: string) => {
+    setCompletingGoalId(goalId);
+    await updateDailyStatus(goalId, "completed");
+    setCompletingGoalId(null);
+  };
+
+  const handleLeaveGroup = async (goalId: string) => {
+    await leaveMutualGoal(goalId);
+  };
+
+  const handleShare = async (goal: MutualGoal, method: "copy" | "code" | "whatsapp" | "native") => {
     switch (method) {
       case "copy":
         await copyInviteLink(goal.invite_code);
+        break;
+      case "code":
+        await copyInviteCode(goal.invite_code);
         break;
       case "whatsapp":
         shareToWhatsApp(goal.invite_code, goal.title);
@@ -114,9 +153,31 @@ const MutualGoals = () => {
     setIsShareOpen(true);
   };
 
-  const getMemberStatus = (goalId: string, memberId: string) => {
+  const getMemberStatus = (goalId: string, memberId: string): "pending" | "completed" | "failed" => {
     const status = dailyStatus[goalId]?.find((s) => s.user_id === memberId);
-    return status?.status || "pending";
+    return (status?.status as "pending" | "completed" | "failed") || "pending";
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "completed":
+        return "text-green-500";
+      case "failed":
+        return "text-destructive";
+      default:
+        return "text-muted-foreground";
+    }
+  };
+
+  const getStatusBgColor = (status: string) => {
+    switch (status) {
+      case "completed":
+        return "bg-green-500/10";
+      case "failed":
+        return "bg-destructive/10";
+      default:
+        return "bg-muted";
+    }
   };
 
   if (isLoading) {
@@ -150,12 +211,15 @@ const MutualGoals = () => {
           <DialogTrigger asChild>
             <Button variant="outline" className="h-auto flex-col gap-2 py-4">
               <Plus className="h-5 w-5" />
-              <span className="text-xs">Create Goal</span>
+              <span className="text-xs">Create Group</span>
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create Mutual Goal</DialogTitle>
+              <DialogTitle>Create Group</DialogTitle>
+              <DialogDescription>
+                Create an accountability group with a shared goal.
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 pt-4">
               <Input
@@ -191,7 +255,14 @@ const MutualGoals = () => {
                 disabled={!newGoalTitle.trim() || !duration || isSubmitting}
                 className="w-full"
               >
-                {isSubmitting ? "Creating..." : "Create Goal"}
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  "Create Group"
+                )}
               </Button>
             </div>
           </DialogContent>
@@ -201,12 +272,15 @@ const MutualGoals = () => {
           <DialogTrigger asChild>
             <Button variant="outline" className="h-auto flex-col gap-2 py-4">
               <Link2 className="h-5 w-5" />
-              <span className="text-xs">Join Goal</span>
+              <span className="text-xs">Join Group</span>
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Join Mutual Goal</DialogTitle>
+              <DialogTitle>Join Group</DialogTitle>
+              <DialogDescription>
+                Enter the invite code to join an accountability group.
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 pt-4">
               <Input
@@ -226,7 +300,14 @@ const MutualGoals = () => {
                 disabled={!inviteCode.trim() || isSubmitting}
                 className="w-full"
               >
-                {isSubmitting ? "Joining..." : "Join Goal"}
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Joining...
+                  </>
+                ) : (
+                  "Join Group"
+                )}
               </Button>
             </div>
           </DialogContent>
@@ -241,19 +322,27 @@ const MutualGoals = () => {
       </div>
 
       {mutualGoals.length > 0 ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {mutualGoals.map((goal) => {
-            const goalMembers = members[goal.id] || [];
+            const goalMembers = getMembersWithStreaks(goal.id);
+            const userStatus = getUserStatus(goal.id);
+            const userStreak = getUserStreak(goal.id);
             const isCreator = goal.creator_id === user?.id;
             const daysRemaining = Math.ceil(
-              (new Date(goal.end_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+              (new Date(goal.end_date).getTime() - new Date().getTime()) /
+                (1000 * 60 * 60 * 24)
             );
+            const isExpanded = expandedGoal === goal.id;
+            const todayCompleted = userStatus?.status === "completed";
 
             return (
               <Card key={goal.id} className="overflow-hidden">
-                <CardHeader className="pb-2">
+                <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
-                    <div className="flex-1">
+                    <div
+                      className="flex-1 cursor-pointer"
+                      onClick={() => setExpandedGoal(isExpanded ? null : goal.id)}
+                    >
                       <CardTitle className="text-base">{goal.title}</CardTitle>
                       <div className="flex items-center gap-2 mt-1">
                         <Badge variant="secondary" className="text-xs">
@@ -261,9 +350,13 @@ const MutualGoals = () => {
                         </Badge>
                         {isCreator && (
                           <Badge variant="outline" className="text-xs">
-                            Creator
+                            Admin
                           </Badge>
                         )}
+                        <Badge variant="outline" className="text-xs">
+                          <Users className="mr-1 h-3 w-3" />
+                          {goalMembers.length}
+                        </Badge>
                       </div>
                     </div>
                     <Button
@@ -275,54 +368,222 @@ const MutualGoals = () => {
                       <Share2 className="h-4 w-4" />
                     </Button>
                   </div>
+
+                  {/* User's streak display */}
+                  {userStreak && (
+                    <div className="mt-3 flex items-center justify-between p-2 rounded-lg bg-primary/5">
+                      <div className="flex items-center gap-2">
+                        <Flame
+                          className={`h-5 w-5 ${
+                            userStreak.current_streak > 0
+                              ? "text-primary"
+                              : "text-muted-foreground"
+                          }`}
+                        />
+                        <div>
+                          <p className="text-sm font-medium">
+                            {userStreak.current_streak} day streak
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Best: {userStreak.longest_streak} days
+                          </p>
+                        </div>
+                      </div>
+                      {!todayCompleted && daysRemaining > 0 && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleCompleteDaily(goal.id)}
+                          disabled={completingGoalId === goal.id}
+                        >
+                          {completingGoalId === goal.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <>
+                              <Check className="mr-1 h-4 w-4" />
+                              Done
+                            </>
+                          )}
+                        </Button>
+                      )}
+                      {todayCompleted && (
+                        <Badge className="bg-green-500/10 text-green-500 border-green-500/20">
+                          <Check className="mr-1 h-3 w-3" />
+                          Completed
+                        </Badge>
+                      )}
+                    </div>
+                  )}
                 </CardHeader>
-                <CardContent>
-                  {/* Members Status */}
+
+                <CardContent className="pt-0">
+                  {/* Members Status Grid */}
                   <div className="space-y-2">
                     <p className="text-xs text-muted-foreground mb-2">
-                      {goalMembers.length} member{goalMembers.length !== 1 ? "s" : ""}
+                      Today's Progress
                     </p>
-                    {goalMembers.slice(0, 5).map((member) => {
-                      const status = getMemberStatus(goal.id, member.user_id);
-                      return (
-                        <div
-                          key={member.id}
-                          className="flex items-center justify-between py-1"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center">
+                    <div className="grid grid-cols-2 gap-2">
+                      {goalMembers.slice(0, isExpanded ? undefined : 4).map((member) => {
+                        const status = getMemberStatus(goal.id, member.user_id);
+                        return (
+                          <div
+                            key={member.id}
+                            className={`flex items-center gap-2 p-2 rounded-lg ${getStatusBgColor(
+                              status
+                            )}`}
+                          >
+                            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                               <span className="text-xs font-medium text-primary">
                                 {member.profile?.name?.charAt(0).toUpperCase() || "?"}
                               </span>
                             </div>
-                            <span className="text-sm text-foreground">
-                              {member.profile?.name || "Unknown"}
-                              {member.user_id === user?.id && " (You)"}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Flame className={`h-4 w-4 ${member.total_completed > 0 ? "text-primary" : "text-muted-foreground"}`} />
-                            <span className="text-xs text-muted-foreground">
-                              {member.total_completed}
-                            </span>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-medium truncate">
+                                {member.profile?.name || "Unknown"}
+                                {member.user_id === user?.id && " (You)"}
+                              </p>
+                              <div className="flex items-center gap-1">
+                                <Flame
+                                  className={`h-3 w-3 ${
+                                    member.streak?.current_streak
+                                      ? "text-primary"
+                                      : "text-muted-foreground"
+                                  }`}
+                                />
+                                <span className="text-xs text-muted-foreground">
+                                  {member.streak?.current_streak || 0}
+                                </span>
+                              </div>
+                            </div>
                             {status === "completed" ? (
-                              <Check className="h-4 w-4 text-green-500" />
+                              <Check className="h-4 w-4 text-green-500 shrink-0" />
                             ) : status === "failed" ? (
-                              <X className="h-4 w-4 text-red-500" />
+                              <X className="h-4 w-4 text-destructive shrink-0" />
                             ) : (
-                              <div className="h-4 w-4 rounded-full border-2 border-muted-foreground/30" />
+                              <div className="h-4 w-4 rounded-full border-2 border-muted-foreground/30 shrink-0" />
                             )}
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
+                    {!isExpanded && goalMembers.length > 4 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full text-xs"
+                        onClick={() => setExpandedGoal(goal.id)}
+                      >
+                        Show {goalMembers.length - 4} more
+                      </Button>
+                    )}
+                    {isExpanded && goalMembers.length > 4 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full text-xs"
+                        onClick={() => setExpandedGoal(null)}
+                      >
+                        Show less
+                      </Button>
+                    )}
                   </div>
 
-                  {/* Invite Code (only for creator or all members) */}
-                  <div className="mt-4 p-2 bg-muted rounded-lg">
-                    <p className="text-xs text-muted-foreground text-center">
-                      Invite Code: <span className="font-mono font-bold tracking-widest">{goal.invite_code}</span>
-                    </p>
+                  {/* Leaderboard Preview */}
+                  {isExpanded && (
+                    <div className="mt-4 p-3 rounded-lg bg-muted">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Trophy className="h-4 w-4 text-primary" />
+                        <p className="text-xs font-medium">Leaderboard</p>
+                      </div>
+                      <div className="space-y-2">
+                        {[...goalMembers]
+                          .sort(
+                            (a, b) =>
+                              (b.streak?.current_streak || 0) -
+                              (a.streak?.current_streak || 0)
+                          )
+                          .slice(0, 3)
+                          .map((member, index) => (
+                            <div
+                              key={member.id}
+                              className="flex items-center justify-between"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`text-xs font-bold ${
+                                    index === 0
+                                      ? "text-yellow-500"
+                                      : index === 1
+                                      ? "text-gray-400"
+                                      : "text-amber-700"
+                                  }`}
+                                >
+                                  #{index + 1}
+                                </span>
+                                <span className="text-xs">
+                                  {member.profile?.name || "Unknown"}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Flame className="h-3 w-3 text-primary" />
+                                <span className="text-xs font-medium">
+                                  {member.streak?.current_streak || 0}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Invite Code & Actions */}
+                  <div className="mt-4 flex items-center justify-between p-2 bg-muted rounded-lg">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Invite Code</p>
+                      <p className="font-mono font-bold tracking-widest text-sm">
+                        {goal.invite_code}
+                      </p>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => handleShare(goal, "code")}
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                      {!isCreator && (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-destructive hover:text-destructive"
+                            >
+                              <LogOut className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Leave Group?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to leave this accountability
+                                group? Your streak progress will be lost.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleLeaveGroup(goal.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Leave Group
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -337,7 +598,7 @@ const MutualGoals = () => {
             </div>
             <h3 className="mb-2 font-medium text-foreground">No groups yet</h3>
             <p className="mb-4 text-center text-sm text-muted-foreground">
-              Create or join a mutual goal to start competing with friends
+              Create or join a group to start competing with friends
             </p>
           </CardContent>
         </Card>
@@ -350,11 +611,11 @@ const MutualGoals = () => {
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li className="flex items-start gap-2">
               <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              Create a goal and invite friends
+              Create a group and invite friends
             </li>
             <li className="flex items-start gap-2">
               <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              Everyone completes daily tasks
+              Everyone marks daily completion
             </li>
             <li className="flex items-start gap-2">
               <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -371,6 +632,9 @@ const MutualGoals = () => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Share with Friends</DialogTitle>
+            <DialogDescription>
+              Invite friends to join your accountability group.
+            </DialogDescription>
           </DialogHeader>
           {selectedGoal && (
             <div className="space-y-4 pt-4">
@@ -380,7 +644,7 @@ const MutualGoals = () => {
                   {selectedGoal.invite_code}
                 </p>
               </div>
-              
+
               <div className="grid grid-cols-3 gap-2">
                 <Button
                   variant="outline"

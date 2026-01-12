@@ -12,8 +12,19 @@ export interface MutualGoal {
   start_date: string;
   end_date: string;
   invite_code: string;
+  invite_link: string | null;
   is_active: boolean;
   created_at: string;
+}
+
+export interface GroupMemberStreak {
+  id: string;
+  mutual_goal_id: string;
+  user_id: string;
+  current_streak: number;
+  longest_streak: number;
+  last_completed_date: string | null;
+  streak_broken_at: string | null;
 }
 
 export interface MutualGoalMember {
@@ -27,6 +38,7 @@ export interface MutualGoalMember {
     name: string;
     avatar_url: string | null;
   };
+  streak?: GroupMemberStreak;
 }
 
 export interface MutualGoalDailyStatus {
@@ -34,7 +46,7 @@ export interface MutualGoalDailyStatus {
   mutual_goal_id: string;
   user_id: string;
   status_date: string;
-  status: string;
+  status: "pending" | "completed" | "failed";
   completed_at: string | null;
 }
 
@@ -44,6 +56,7 @@ export const useMutualGoals = () => {
   const [mutualGoals, setMutualGoals] = useState<MutualGoal[]>([]);
   const [members, setMembers] = useState<Record<string, MutualGoalMember[]>>({});
   const [dailyStatus, setDailyStatus] = useState<Record<string, MutualGoalDailyStatus[]>>({});
+  const [memberStreaks, setMemberStreaks] = useState<Record<string, GroupMemberStreak[]>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   const today = new Date().toISOString().split("T")[0];
@@ -59,7 +72,14 @@ export const useMutualGoals = () => {
         .eq("is_active", true);
 
       if (error) throw error;
-      setMutualGoals((data as MutualGoal[]) || []);
+      
+      // Cast to proper type with invite_link
+      const goals = (data || []).map((g: any) => ({
+        ...g,
+        invite_link: g.invite_link || null,
+      })) as MutualGoal[];
+      
+      setMutualGoals(goals);
     } catch (error) {
       console.error("Error fetching mutual goals:", error);
     }
@@ -91,6 +111,26 @@ export const useMutualGoals = () => {
       }));
     } catch (error) {
       console.error("Error fetching members:", error);
+    }
+  }, [user]);
+
+  const fetchMemberStreaks = useCallback(async (goalId: string) => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from("group_member_streaks")
+        .select("*")
+        .eq("mutual_goal_id", goalId);
+
+      if (error) throw error;
+
+      setMemberStreaks((prev) => ({
+        ...prev,
+        [goalId]: (data as GroupMemberStreak[]) || [],
+      }));
+    } catch (error) {
+      console.error("Error fetching member streaks:", error);
     }
   }, [user]);
 
@@ -127,12 +167,21 @@ export const useMutualGoals = () => {
     }
   }, [user, fetchMutualGoals]);
 
+  // Fetch members and streaks when goals change
+  useEffect(() => {
+    mutualGoals.forEach((goal) => {
+      fetchMembers(goal.id);
+      fetchDailyStatus(goal.id);
+      fetchMemberStreaks(goal.id);
+    });
+  }, [mutualGoals, fetchMembers, fetchDailyStatus, fetchMemberStreaks]);
+
   // Set up real-time subscriptions
   useEffect(() => {
     if (!user) return;
 
     const channel = supabase
-      .channel("mutual-goals-changes")
+      .channel("mutual-goals-realtime")
       .on(
         "postgres_changes",
         {
@@ -141,10 +190,37 @@ export const useMutualGoals = () => {
           table: "mutual_goal_daily_status",
         },
         (payload) => {
-          // Refetch status for affected goal
-          if (payload.new && typeof payload.new === 'object' && 'mutual_goal_id' in payload.new) {
+          if (payload.new && typeof payload.new === "object" && "mutual_goal_id" in payload.new) {
             fetchDailyStatus(payload.new.mutual_goal_id as string);
           }
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "group_member_streaks",
+        },
+        (payload) => {
+          if (payload.new && typeof payload.new === "object" && "mutual_goal_id" in payload.new) {
+            fetchMemberStreaks(payload.new.mutual_goal_id as string);
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "mutual_goal_members",
+        },
+        (payload) => {
+          if (payload.new && typeof payload.new === "object" && "mutual_goal_id" in payload.new) {
+            fetchMembers(payload.new.mutual_goal_id as string);
+          }
+          // Refetch all goals to update member counts
+          fetchMutualGoals();
         }
       )
       .subscribe();
@@ -152,7 +228,7 @@ export const useMutualGoals = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, fetchDailyStatus]);
+  }, [user, fetchDailyStatus, fetchMemberStreaks, fetchMembers, fetchMutualGoals]);
 
   const createMutualGoal = async (title: string, description: string, durationDays: number) => {
     if (!user) return null;
@@ -160,6 +236,10 @@ export const useMutualGoals = () => {
     try {
       const endDate = new Date();
       endDate.setDate(endDate.getDate() + durationDays);
+
+      // Generate invite link
+      const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const inviteLink = `${window.location.origin}/join/${inviteCode}`;
 
       const { data, error } = await supabase
         .from("mutual_goals")
@@ -169,13 +249,14 @@ export const useMutualGoals = () => {
           description,
           duration_days: durationDays,
           end_date: endDate.toISOString().split("T")[0],
+          invite_link: inviteLink,
         })
         .select()
         .single();
 
       if (error) throw error;
 
-      // Auto-join as member
+      // Auto-join as member (trigger will create streak)
       await supabase.from("mutual_goal_members").insert({
         mutual_goal_id: data.id,
         user_id: user.id,
@@ -184,15 +265,15 @@ export const useMutualGoals = () => {
       await fetchMutualGoals();
 
       toast({
-        title: "Mutual Goal Created! 👥",
+        title: "Group Created! 👥",
         description: `Invite code: ${data.invite_code}`,
       });
 
-      return data as MutualGoal;
+      return { ...data, invite_link: inviteLink } as MutualGoal;
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to create mutual goal.",
+        description: error.message || "Failed to create group.",
         variant: "destructive",
       });
       return null;
@@ -223,7 +304,7 @@ export const useMutualGoals = () => {
       await fetchMutualGoals();
 
       toast({
-        title: "Joined Goal! 🤝",
+        title: "Joined Group! 🤝",
         description: "You're now part of the accountability group.",
       });
 
@@ -272,7 +353,7 @@ export const useMutualGoals = () => {
     if (!user) return false;
 
     try {
-      // Upsert daily status
+      // Use upsert with the unique constraint
       const { error } = await supabase.from("mutual_goal_daily_status").upsert(
         {
           mutual_goal_id: goalId,
@@ -289,6 +370,7 @@ export const useMutualGoals = () => {
       if (error) throw error;
 
       await fetchDailyStatus(goalId);
+      await fetchMemberStreaks(goalId);
 
       if (status === "completed") {
         toast({
@@ -328,7 +410,6 @@ export const useMutualGoals = () => {
         });
         return true;
       } catch (error) {
-        // User cancelled or share failed
         return false;
       }
     }
@@ -353,10 +434,59 @@ export const useMutualGoals = () => {
     }
   };
 
+  const copyInviteCode = async (inviteCode: string) => {
+    try {
+      await navigator.clipboard.writeText(inviteCode);
+      toast({
+        title: "Code Copied! 📋",
+        description: "Share this code with your friends.",
+      });
+      return true;
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to copy code.",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  // Get member with their streak data
+  const getMembersWithStreaks = (goalId: string): MutualGoalMember[] => {
+    const goalMembers = members[goalId] || [];
+    const goalStreaks = memberStreaks[goalId] || [];
+
+    return goalMembers.map((member) => ({
+      ...member,
+      streak: goalStreaks.find((s) => s.user_id === member.user_id),
+    }));
+  };
+
+  // Get user's status for a goal
+  const getUserStatus = (goalId: string): MutualGoalDailyStatus | undefined => {
+    if (!user) return undefined;
+    return dailyStatus[goalId]?.find((s) => s.user_id === user.id);
+  };
+
+  // Get user's streak for a goal
+  const getUserStreak = (goalId: string): GroupMemberStreak | undefined => {
+    if (!user) return undefined;
+    return memberStreaks[goalId]?.find((s) => s.user_id === user.id);
+  };
+
+  // Check if user is admin (creator) of a goal
+  const isAdmin = (goalId: string): boolean => {
+    if (!user) return false;
+    const goal = mutualGoals.find((g) => g.id === goalId);
+    return goal?.creator_id === user.id;
+  };
+
   return {
     mutualGoals,
     members,
     dailyStatus,
+    memberStreaks,
     isLoading,
     createMutualGoal,
     joinMutualGoal,
@@ -364,10 +494,16 @@ export const useMutualGoals = () => {
     updateDailyStatus,
     fetchMembers,
     fetchDailyStatus,
+    fetchMemberStreaks,
     getShareLink,
     shareToWhatsApp,
     shareNative,
     copyInviteLink,
+    copyInviteCode,
+    getMembersWithStreaks,
+    getUserStatus,
+    getUserStreak,
+    isAdmin,
     refetch: fetchMutualGoals,
   };
 };
