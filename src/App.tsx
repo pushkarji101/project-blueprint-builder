@@ -20,6 +20,7 @@ import Tasks from "./pages/Tasks";
 import MutualGoals from "./pages/MutualGoals";
 import Profile from "./pages/Profile";
 import SetupGoal from "./pages/SetupGoal";
+import JoinGroup from "./pages/JoinGroup";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -51,6 +52,7 @@ const App = () => (
               <Route path="/groups" element={<MutualGoals />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/setup-goal" element={<SetupGoal />} />
+              <Route path="/join/:inviteCode" element={<JoinGroup />} />
             </Route>
 
             {/* Catch all */}
