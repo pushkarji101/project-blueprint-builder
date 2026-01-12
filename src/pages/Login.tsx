@@ -150,7 +150,13 @@ const Login = () => {
           </form>
         </Form>
 
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+        <div className="mt-4 text-center">
+          <Link to="/forgot-password" className="text-sm font-medium text-muted-foreground hover:text-primary hover:underline">
+            Forgot your password?
+          </Link>
+        </div>
+
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           Don't have an account?{" "}
           <Link to="/register" className="font-medium text-primary hover:underline">
             Sign up
