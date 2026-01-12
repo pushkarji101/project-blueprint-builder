@@ -265,7 +265,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      join_mutual_goal_by_invite_code: {
+        Args: { p_invite_code: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
