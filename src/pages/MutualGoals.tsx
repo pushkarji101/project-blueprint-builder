@@ -140,10 +140,10 @@ const MutualGoals = () => {
         await copyInviteCode(goal.invite_code);
         break;
       case "whatsapp":
-        shareToWhatsApp(goal.invite_code, goal.title);
+        shareToWhatsApp(goal);
         break;
       case "native":
-        await shareNative(goal.invite_code, goal.title);
+        await shareNative(goal);
         break;
     }
   };
