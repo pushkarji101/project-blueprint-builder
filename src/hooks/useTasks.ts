@@ -48,6 +48,64 @@ export const useTasks = (goalId?: string) => {
     }
   }, [user, today, goalId]);
 
+  // Check if today's tasks exist for a goal, if not, create from template (yesterday's tasks)
+  const ensureTodaysTasks = useCallback(async (taskGoalId: string) => {
+    if (!user) return;
+
+    try {
+      // Check if tasks exist for today
+      const { data: todayTasks, error: checkError } = await supabase
+        .from("daily_tasks")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("goal_id", taskGoalId)
+        .eq("task_date", today);
+
+      if (checkError) throw checkError;
+
+      // If tasks exist for today, don't create new ones
+      if (todayTasks && todayTasks.length > 0) {
+        return;
+      }
+
+      // Get yesterday's tasks as template
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toISOString().split("T")[0];
+
+      const { data: yesterdayTasks, error: yesterdayError } = await supabase
+        .from("daily_tasks")
+        .select("title, goal_id")
+        .eq("user_id", user.id)
+        .eq("goal_id", taskGoalId)
+        .eq("task_date", yesterdayStr);
+
+      if (yesterdayError) throw yesterdayError;
+
+      // If there are yesterday's tasks, create today's tasks from template
+      if (yesterdayTasks && yesterdayTasks.length > 0) {
+        const newTasks = yesterdayTasks.map(t => ({
+          user_id: user.id,
+          goal_id: t.goal_id,
+          title: t.title,
+          task_date: today,
+          completed: false,
+        }));
+
+        const { error: insertError } = await supabase
+          .from("daily_tasks")
+          .insert(newTasks);
+
+        if (insertError) throw insertError;
+
+        // Refresh tasks after creating
+        await fetchTasks();
+      }
+    } catch (error) {
+      console.error("Error ensuring today's tasks:", error);
+    }
+  }, [user, today, fetchTasks]);
+
   useEffect(() => {
     if (user) {
       fetchTasks();
@@ -179,9 +237,14 @@ export const useTasks = (goalId?: string) => {
           .select("*")
           .eq("user_id", user.id)
           .eq("goal_id", taskGoalId)
-          .single();
+          .maybeSingle();
 
         if (streakError) throw streakError;
+
+        if (!streakData) {
+          console.error("No streak record found for goal");
+          return;
+        }
 
         const yesterday = new Date();
         yesterday.setDate(yesterday.getDate() - 1);
@@ -248,6 +311,32 @@ export const useTasks = (goalId?: string) => {
     return tasks.filter((t) => t.goal_id === forGoalId);
   };
 
+  // Get task history for a specific date
+  const getTasksForDate = async (date: string, forGoalId?: string) => {
+    if (!user) return [];
+
+    try {
+      let query = supabase
+        .from("daily_tasks")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("task_date", date)
+        .order("created_at", { ascending: true });
+
+      if (forGoalId) {
+        query = query.eq("goal_id", forGoalId);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      return (data as DailyTask[]) || [];
+    } catch (error) {
+      console.error("Error fetching tasks for date:", error);
+      return [];
+    }
+  };
+
   return {
     tasks,
     isLoading,
@@ -256,6 +345,8 @@ export const useTasks = (goalId?: string) => {
     toggleTask,
     deleteTask,
     getTasksForGoal,
+    getTasksForDate,
+    ensureTodaysTasks,
     refetch: fetchTasks,
   };
 };

@@ -104,9 +104,12 @@ export type Database = {
           can_edit_after: string
           category: Database["public"]["Enums"]["goal_category"] | null
           created_at: string
+          duration_days: number
+          end_date: string
           id: string
           is_active: boolean
           is_primary: boolean
+          start_date: string
           title: string
           updated_at: string
           user_id: string
@@ -115,9 +118,12 @@ export type Database = {
           can_edit_after?: string
           category?: Database["public"]["Enums"]["goal_category"] | null
           created_at?: string
+          duration_days?: number
+          end_date?: string
           id?: string
           is_active?: boolean
           is_primary?: boolean
+          start_date?: string
           title: string
           updated_at?: string
           user_id: string
@@ -126,9 +132,12 @@ export type Database = {
           can_edit_after?: string
           category?: Database["public"]["Enums"]["goal_category"] | null
           created_at?: string
+          duration_days?: number
+          end_date?: string
           id?: string
           is_active?: boolean
           is_primary?: boolean
+          start_date?: string
           title?: string
           updated_at?: string
           user_id?: string

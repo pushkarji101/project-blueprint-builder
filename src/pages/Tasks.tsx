@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { Plus, CheckCircle2, Circle, Edit2, Trash2, ChevronDown, Flame } from "lucide-react";
+import { Plus, CheckCircle2, Circle, Edit2, Trash2, ChevronDown, Flame, Calendar, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
   DialogContent,
@@ -33,8 +34,16 @@ import { useTasks, DailyTask } from "@/hooks/useTasks";
 
 const Tasks = () => {
   const location = useLocation();
-  const { goals, isLoading: goalsLoading, getActiveGoals, getGoalStreak } = useGoals();
-  const { tasks, isLoading: tasksLoading, createTask, updateTask, toggleTask, deleteTask } = useTasks();
+  const { 
+    goals, 
+    isLoading: goalsLoading, 
+    getActiveGoals, 
+    getGoalStreak,
+    getCurrentDay,
+    getDaysRemaining,
+    isGoalInProgress 
+  } = useGoals();
+  const { tasks, isLoading: tasksLoading, createTask, updateTask, toggleTask, deleteTask, ensureTodaysTasks } = useTasks();
   
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -63,12 +72,24 @@ const Tasks = () => {
     }
   }, [goalsLoading, activeGoals, location.state]);
 
+  // Ensure today's tasks exist when goal is selected
+  useEffect(() => {
+    if (selectedGoal && !tasksLoading) {
+      ensureTodaysTasks(selectedGoal.id);
+    }
+  }, [selectedGoal?.id, tasksLoading]);
+
   const goalTasks = selectedGoal 
     ? tasks.filter(t => t.goal_id === selectedGoal.id)
     : [];
 
   const completedCount = goalTasks.filter(t => t.completed).length;
   const streak = selectedGoal ? getGoalStreak(selectedGoal.id) : null;
+  
+  // Calculate day info for selected goal
+  const currentDay = selectedGoal ? getCurrentDay(selectedGoal) : 0;
+  const daysRemaining = selectedGoal ? getDaysRemaining(selectedGoal) : 0;
+  const progressPercent = selectedGoal ? (currentDay / selectedGoal.duration_days) * 100 : 0;
 
   const handleAddTask = async () => {
     if (!newTaskTitle.trim() || !selectedGoal) return;
@@ -207,9 +228,29 @@ const Tasks = () => {
         </DropdownMenuContent>
       </DropdownMenu>
 
+      {/* Day Progress Card */}
+      {selectedGoal && isGoalInProgress(selectedGoal) && (
+        <Card className="mb-4 border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10">
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-primary" />
+                <span className="font-bold text-lg text-primary">Day {currentDay}</span>
+                <span className="text-sm text-muted-foreground">/ {selectedGoal.duration_days}</span>
+              </div>
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                <TrendingUp className="h-4 w-4" />
+                {daysRemaining} left
+              </div>
+            </div>
+            <Progress value={progressPercent} className="h-2" />
+          </CardContent>
+        </Card>
+      )}
+
       {/* Goal Stats */}
       {selectedGoal && (
-        <Card className="mb-4 border-primary/20 bg-primary/5">
+        <Card className="mb-4">
           <CardContent className="flex items-center justify-between py-3">
             <div>
               <p className="text-xs text-muted-foreground">Current Streak</p>
@@ -315,6 +356,9 @@ const Tasks = () => {
       <div className="mt-6 rounded-lg bg-muted/50 p-4">
         <p className="text-center text-sm font-medium text-muted-foreground">
           Complete ALL tasks to increase your streak 🔥
+        </p>
+        <p className="text-center text-xs text-muted-foreground mt-1">
+          Tasks reset at midnight. Past data is preserved.
         </p>
       </div>
 

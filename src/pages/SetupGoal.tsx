@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Star } from "lucide-react";
+import { ArrowLeft, Star, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +23,15 @@ const CATEGORIES: { value: GoalCategory; label: string; emoji: string }[] = [
   { value: "discipline", label: "Discipline", emoji: "🧘" },
 ];
 
+const DURATIONS = [
+  { value: 7, label: "7 Days" },
+  { value: 14, label: "14 Days" },
+  { value: 21, label: "21 Days" },
+  { value: 30, label: "30 Days" },
+  { value: 60, label: "60 Days" },
+  { value: 90, label: "90 Days" },
+];
+
 const SetupGoal = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -32,6 +41,7 @@ const SetupGoal = () => {
   
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<GoalCategory>("discipline");
+  const [duration, setDuration] = useState(30);
   const [isPrimary, setIsPrimary] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -73,7 +83,7 @@ const SetupGoal = () => {
     setIsSubmitting(true);
     
     try {
-      const goal = await createGoal(trimmedTitle, category, isPrimary || !hasPrimaryGoal);
+      const goal = await createGoal(trimmedTitle, category, isPrimary || !hasPrimaryGoal, duration);
       
       if (goal) {
         navigate("/home");
@@ -162,6 +172,31 @@ const SetupGoal = () => {
           </CardContent>
         </Card>
 
+        {/* Duration Selection */}
+        <Card>
+          <CardContent className="pt-6">
+            <Label className="mb-3 block text-sm font-medium flex items-center gap-2">
+              <Calendar className="h-4 w-4" />
+              Challenge Duration
+            </Label>
+            <Select value={duration.toString()} onValueChange={(v) => setDuration(parseInt(v))}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select duration" />
+              </SelectTrigger>
+              <SelectContent>
+                {DURATIONS.map((dur) => (
+                  <SelectItem key={dur.value} value={dur.value.toString()}>
+                    {dur.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Day 1 starts today. Complete daily tasks to build your streak!
+            </p>
+          </CardContent>
+        </Card>
+
         {/* Primary Goal Toggle */}
         {hasPrimaryGoal && (
           <Card>
@@ -186,7 +221,7 @@ const SetupGoal = () => {
         {/* Warning */}
         <div className="rounded-lg bg-destructive/10 p-4">
           <p className="text-center text-sm font-medium text-destructive">
-            ⚠️ You can modify this only after 30 days
+            ⚠️ You can modify this only after {duration} days
           </p>
         </div>
       </div>
@@ -198,7 +233,7 @@ const SetupGoal = () => {
         className="w-full py-6 text-lg font-semibold mt-6"
         size="lg"
       >
-        {isSubmitting ? "Creating..." : "Create Goal"}
+        {isSubmitting ? "Creating..." : `Start ${duration}-Day Challenge`}
       </Button>
     </div>
   );
