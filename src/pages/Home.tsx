@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Flame, Plus, Target, CheckCircle2, Circle, Lock, ChevronRight, Star } from "lucide-react";
+import { Flame, Plus, Target, CheckCircle2, Circle, Calendar, ChevronRight, Star, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useGoals } from "@/hooks/useGoals";
@@ -12,13 +13,30 @@ import { Skeleton } from "@/components/ui/skeleton";
 const Home = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { goals, isLoading: goalsLoading, getPrimaryGoal, getGoalStreak, getTotalStreak, getActiveGoals } = useGoals();
-  const { tasks, isLoading: tasksLoading, toggleTask } = useTasks();
+  const { 
+    goals, 
+    isLoading: goalsLoading, 
+    getPrimaryGoal, 
+    getGoalStreak, 
+    getTotalStreak, 
+    getActiveGoals,
+    getCurrentDay,
+    getDaysRemaining,
+    isGoalInProgress 
+  } = useGoals();
+  const { tasks, isLoading: tasksLoading, toggleTask, ensureTodaysTasks } = useTasks();
   const [streakBroken, setStreakBroken] = useState(false);
 
   const primaryGoal = getPrimaryGoal();
   const activeGoals = getActiveGoals();
   const totalStreak = getTotalStreak();
+
+  // Ensure today's tasks exist when primary goal is available
+  useEffect(() => {
+    if (primaryGoal && !tasksLoading) {
+      ensureTodaysTasks(primaryGoal.id);
+    }
+  }, [primaryGoal?.id, tasksLoading]);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -36,6 +54,11 @@ const Home = () => {
   
   const completedTasks = primaryGoalTasks.filter(t => t.completed).length;
   const totalTasks = primaryGoalTasks.length;
+
+  // Calculate current day and progress for primary goal
+  const currentDay = primaryGoal ? getCurrentDay(primaryGoal) : 0;
+  const daysRemaining = primaryGoal ? getDaysRemaining(primaryGoal) : 0;
+  const progressPercent = primaryGoal ? (currentDay / primaryGoal.duration_days) * 100 : 0;
 
   const isLoading = goalsLoading || tasksLoading;
 
@@ -104,11 +127,21 @@ const Home = () => {
         </div>
       </div>
 
-      {/* Motivational Line */}
-      {totalStreak > 0 && (
-        <div className="mb-6 rounded-lg bg-primary/5 p-3">
-          <p className="text-center text-sm font-medium text-primary">
-            🔗 Don't break the chain. Day {totalStreak}!
+      {/* Day Progress Banner */}
+      {primaryGoal && isGoalInProgress(primaryGoal) && (
+        <div className="mb-6 rounded-lg bg-primary/5 p-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-primary" />
+              <span className="font-semibold text-primary">Day {currentDay}</span>
+            </div>
+            <span className="text-sm text-muted-foreground">
+              {daysRemaining} days left
+            </span>
+          </div>
+          <Progress value={progressPercent} className="h-2" />
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            🔗 Don't break the chain. Keep going!
           </p>
         </div>
       )}
@@ -137,8 +170,8 @@ const Home = () => {
                 </span>
               </div>
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Lock className="h-3 w-3" />
-                30 days
+                <TrendingUp className="h-3 w-3" />
+                {primaryGoal.duration_days} day challenge
               </div>
             </div>
           </CardContent>
@@ -151,7 +184,7 @@ const Home = () => {
             </div>
             <h3 className="mb-2 font-medium text-foreground">No goal set yet</h3>
             <p className="mb-4 text-center text-sm text-muted-foreground">
-              Set your main life goal to start your journey
+              Set your main life goal to start your 30-day challenge
             </p>
             <Button onClick={() => navigate("/setup-goal")}>
               Set Your Goal
@@ -178,6 +211,7 @@ const Home = () => {
               .slice(0, 3)
               .map((goal) => {
                 const streak = getGoalStreak(goal.id);
+                const goalCurrentDay = getCurrentDay(goal);
                 return (
                   <Card 
                     key={goal.id} 
@@ -189,10 +223,14 @@ const Home = () => {
                         <span>{getCategoryEmoji(goal.category || "discipline")}</span>
                         <div>
                           <p className="font-medium text-foreground text-sm">{goal.title}</p>
-                          <div className="flex items-center gap-1">
-                            <Flame className={`h-3 w-3 ${(streak?.current_streak || 0) > 0 ? "text-primary" : "text-muted-foreground"}`} />
-                            <span className="text-xs text-muted-foreground">
-                              {streak?.current_streak || 0} days
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <Calendar className="h-3 w-3" />
+                              Day {goalCurrentDay}/{goal.duration_days}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Flame className={`h-3 w-3 ${(streak?.current_streak || 0) > 0 ? "text-primary" : ""}`} />
+                              {streak?.current_streak || 0}
                             </span>
                           </div>
                         </div>

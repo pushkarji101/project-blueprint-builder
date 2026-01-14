@@ -13,6 +13,9 @@ export interface Goal {
   is_active: boolean;
   is_primary: boolean;
   can_edit_after: string;
+  start_date: string;
+  end_date: string;
+  duration_days: number;
   created_at: string;
   updated_at: string;
 }
@@ -33,6 +36,8 @@ export const useGoals = () => {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [streaks, setStreaks] = useState<GoalStreak[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const today = new Date().toISOString().split("T")[0];
 
   const fetchGoals = async () => {
     if (!user) return;
@@ -79,10 +84,58 @@ export const useGoals = () => {
     }
   }, [user]);
 
-  const createGoal = async (title: string, category: GoalCategory, isPrimary: boolean = false) => {
+  // Calculate current day for a goal (Day 1 to Day 30)
+  const getCurrentDay = (goal: Goal): number => {
+    const startDate = new Date(goal.start_date);
+    const todayDate = new Date(today);
+    
+    // Reset time to midnight for accurate day calculation
+    startDate.setHours(0, 0, 0, 0);
+    todayDate.setHours(0, 0, 0, 0);
+    
+    const diffTime = todayDate.getTime() - startDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    
+    // Day 1 is the start date, so add 1
+    const currentDay = diffDays + 1;
+    
+    // Clamp between 1 and duration_days
+    return Math.max(1, Math.min(currentDay, goal.duration_days));
+  };
+
+  // Check if goal is still within its active period
+  const isGoalInProgress = (goal: Goal): boolean => {
+    const endDate = new Date(goal.end_date);
+    const todayDate = new Date(today);
+    return todayDate <= endDate && goal.is_active;
+  };
+
+  // Check if goal has ended
+  const isGoalCompleted = (goal: Goal): boolean => {
+    const endDate = new Date(goal.end_date);
+    const todayDate = new Date(today);
+    return todayDate > endDate;
+  };
+
+  // Get days remaining for a goal
+  const getDaysRemaining = (goal: Goal): number => {
+    const currentDay = getCurrentDay(goal);
+    return Math.max(0, goal.duration_days - currentDay);
+  };
+
+  const createGoal = async (
+    title: string, 
+    category: GoalCategory, 
+    isPrimary: boolean = false,
+    durationDays: number = 30
+  ) => {
     if (!user) return null;
 
     try {
+      const startDate = new Date();
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() + durationDays - 1);
+
       const { data, error } = await supabase
         .from("goals")
         .insert({
@@ -90,6 +143,9 @@ export const useGoals = () => {
           title,
           category,
           is_primary: isPrimary,
+          start_date: startDate.toISOString().split("T")[0],
+          end_date: endDate.toISOString().split("T")[0],
+          duration_days: durationDays,
         })
         .select()
         .single();
@@ -101,7 +157,9 @@ export const useGoals = () => {
       
       toast({
         title: "Goal Created! 🎯",
-        description: isPrimary ? "Your primary goal is set." : "Goal added successfully.",
+        description: isPrimary 
+          ? `Your ${durationDays}-day challenge begins now!` 
+          : "Goal added successfully.",
       });
 
       return data as Goal;
@@ -183,6 +241,10 @@ export const useGoals = () => {
     getActiveGoals,
     getArchivedGoals,
     getTotalStreak,
+    getCurrentDay,
+    isGoalInProgress,
+    isGoalCompleted,
+    getDaysRemaining,
     refetch: async () => {
       await fetchGoals();
       await fetchStreaks();
