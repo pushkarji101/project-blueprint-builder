@@ -394,19 +394,55 @@ export const useMutualGoals = () => {
     return `${window.location.origin}/join/${inviteCode}`;
   };
 
-  const shareToWhatsApp = (inviteCode: string, goalTitle: string) => {
-    const text = `Join my JAAGO accountability group: "${goalTitle}"\n\nUse invite code: ${inviteCode}\n\nOr join directly: ${getShareLink(inviteCode)}`;
-    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(url, "_blank");
+  const shareToWhatsApp = (goal: MutualGoal) => {
+    if (!goal?.id) {
+      toast({
+        title: "Not Ready",
+        description: "Group not ready to share yet.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const message = `🔥 Join my JAAGO accountability group
+
+🎯 Goal: ${goal.title}
+⏳ Duration: ${goal.duration_days} days
+
+👉 Join here: ${getShareLink(goal.invite_code)}
+
+"If you fail, everyone sees it."`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
+    
+    // Open WhatsApp - works on mobile (opens app) and desktop (opens web)
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
-  const shareNative = async (inviteCode: string, goalTitle: string) => {
+  const shareNative = async (goal: MutualGoal) => {
+    if (!goal?.id) {
+      toast({
+        title: "Not Ready",
+        description: "Group not ready to share yet.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    const shareText = `🔥 Join my JAAGO accountability group
+
+🎯 Goal: ${goal.title}
+⏳ Duration: ${goal.duration_days} days
+
+"If you fail, everyone sees it."`;
+
     if (navigator.share) {
       try {
         await navigator.share({
           title: "Join JAAGO Group",
-          text: `Join my accountability group: "${goalTitle}"\nInvite code: ${inviteCode}`,
-          url: getShareLink(inviteCode),
+          text: shareText,
+          url: getShareLink(goal.invite_code),
         });
         return true;
       } catch (error) {
