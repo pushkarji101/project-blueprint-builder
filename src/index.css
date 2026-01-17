@@ -2,127 +2,136 @@
 @tailwind components;
 @tailwind utilities;
 
-/* JAAGO Design System
-   Indian youth discipline & self-improvement theme
-   Colors: Deep Saffron, White, Dark Blue, Subtle Green
+/* JAAGO Design System - Cinematic Dark Mode
+   JEE Aspirant Command Center
+   Colors: Deep Slate, Dark Navy, Energetic Orange, Emerald
 */
 
 @layer base {
   :root {
-    /* Saffron Orange - Primary (Energy & Determination) */
-    --primary: 24 100% 50%;
+    /* Light mode (fallback) */
+    --primary: 24 96% 53%;
     --primary-foreground: 0 0% 100%;
 
-    /* Deep Blue - Secondary (Trust & Stability) */
-    --secondary: 217 71% 25%;
+    --secondary: 215 28% 17%;
     --secondary-foreground: 0 0% 100%;
 
-    /* Forest Green - Accent (Growth & Success) */
-    --accent: 142 64% 35%;
+    --accent: 160 84% 39%;
     --accent-foreground: 0 0% 100%;
 
-    /* Light backgrounds */
-    --background: 30 25% 98%;
-    --foreground: 217 71% 15%;
+    --background: 222 47% 11%;
+    --foreground: 0 0% 88%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 217 71% 15%;
+    --card: 217 33% 17%;
+    --card-foreground: 0 0% 88%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 217 71% 15%;
+    --popover: 217 33% 17%;
+    --popover-foreground: 0 0% 88%;
 
-    --muted: 30 15% 93%;
-    --muted-foreground: 217 20% 45%;
+    --muted: 217 33% 22%;
+    --muted-foreground: 215 20% 65%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 15% 88%;
-    --input: 30 15% 88%;
-    --ring: 24 100% 50%;
+    --border: 217 33% 25%;
+    --input: 217 33% 25%;
+    --ring: 24 96% 53%;
 
     --radius: 0.75rem;
 
-    /* Custom JAAGO tokens */
-    --saffron: 24 100% 50%;
-    --saffron-light: 30 100% 70%;
-    --deep-blue: 217 71% 25%;
-    --deep-blue-light: 217 71% 35%;
-    --success-green: 142 64% 35%;
-    --success-green-light: 142 64% 45%;
+    /* Custom JAAGO tokens - Cinematic Dark */
+    --slate-deep: 222 47% 11%;
+    --navy-dark: 217 33% 17%;
+    --orange-energetic: 24 96% 53%;
+    --orange-glow: 24 100% 60%;
+    --emerald-success: 160 84% 39%;
+    --blue-intense: 217 91% 60%;
 
-    /* Gradients */
-    --gradient-saffron: linear-gradient(135deg, hsl(24 100% 50%), hsl(30 100% 60%));
-    --gradient-blue: linear-gradient(135deg, hsl(217 71% 25%), hsl(217 71% 35%));
+    /* Glassmorphism */
+    --glass-bg: 217 33% 17% / 0.6;
+    --glass-border: 217 33% 35% / 0.3;
+    --glass-blur: 12px;
 
-    /* Shadows */
-    --shadow-sm: 0 2px 8px -2px hsl(217 71% 25% / 0.1);
-    --shadow-md: 0 4px 16px -4px hsl(217 71% 25% / 0.15);
-    --shadow-lg: 0 8px 32px -8px hsl(217 71% 25% / 0.2);
+    /* Flame levels */
+    --flame-1: 24 96% 53%;
+    --flame-7: 24 100% 55%;
+    --flame-30: 217 91% 60%;
+
+    /* Shadows with glow */
+    --shadow-sm: 0 2px 8px -2px hsl(0 0% 0% / 0.3);
+    --shadow-md: 0 4px 16px -4px hsl(0 0% 0% / 0.4);
+    --shadow-lg: 0 8px 32px -8px hsl(0 0% 0% / 0.5);
+    --shadow-glow-orange: 0 0 20px hsl(24 96% 53% / 0.4);
+    --shadow-glow-emerald: 0 0 20px hsl(160 84% 39% / 0.4);
 
     /* Navigation */
-    --nav-background: 0 0% 100%;
-    --nav-foreground: 217 20% 45%;
-    --nav-active: 24 100% 50%;
+    --nav-background: 217 33% 12%;
+    --nav-foreground: 215 20% 65%;
+    --nav-active: 24 96% 53%;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 217 71% 25%;
-    --sidebar-primary: 24 100% 50%;
+    --sidebar-background: 217 33% 12%;
+    --sidebar-foreground: 0 0% 88%;
+    --sidebar-primary: 24 96% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 30 15% 93%;
-    --sidebar-accent-foreground: 217 71% 25%;
-    --sidebar-border: 30 15% 88%;
-    --sidebar-ring: 24 100% 50%;
+    --sidebar-accent: 217 33% 22%;
+    --sidebar-accent-foreground: 0 0% 88%;
+    --sidebar-border: 217 33% 25%;
+    --sidebar-ring: 24 96% 53%;
   }
 
   .dark {
-    /* Dark mode with deep blue base */
-    --background: 217 71% 8%;
-    --foreground: 30 25% 95%;
+    /* Dark mode (default) - Cinematic */
+    --background: 222 47% 7%;
+    --foreground: 0 0% 88%;
 
-    --card: 217 71% 12%;
-    --card-foreground: 30 25% 95%;
+    --card: 217 33% 12%;
+    --card-foreground: 0 0% 88%;
 
-    --popover: 217 71% 12%;
-    --popover-foreground: 30 25% 95%;
+    --popover: 217 33% 12%;
+    --popover-foreground: 0 0% 88%;
 
-    --primary: 24 100% 55%;
+    --primary: 24 96% 53%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 217 50% 35%;
-    --secondary-foreground: 30 25% 95%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 0 0% 88%;
 
-    --accent: 142 50% 45%;
+    --accent: 160 84% 39%;
     --accent-foreground: 0 0% 100%;
 
-    --muted: 217 50% 18%;
-    --muted-foreground: 30 15% 65%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 55%;
 
-    --destructive: 0 70% 45%;
+    --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 217 50% 20%;
-    --input: 217 50% 20%;
-    --ring: 24 100% 55%;
+    --border: 217 33% 20%;
+    --input: 217 33% 20%;
+    --ring: 24 96% 53%;
 
-    --nav-background: 217 71% 10%;
-    --nav-foreground: 30 15% 65%;
-    --nav-active: 24 100% 55%;
+    --nav-background: 217 33% 8%;
+    --nav-foreground: 215 20% 55%;
+    --nav-active: 24 96% 53%;
 
-    --sidebar-background: 217 71% 10%;
-    --sidebar-foreground: 30 25% 95%;
-    --sidebar-primary: 24 100% 55%;
+    --sidebar-background: 217 33% 8%;
+    --sidebar-foreground: 0 0% 88%;
+    --sidebar-primary: 24 96% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 217 50% 18%;
-    --sidebar-accent-foreground: 30 25% 95%;
-    --sidebar-border: 217 50% 20%;
-    --sidebar-ring: 24 100% 55%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 0 0% 88%;
+    --sidebar-border: 217 33% 20%;
+    --sidebar-ring: 24 96% 53%;
   }
 }
 
 @layer base {
   * {
     @apply border-border;
+  }
+
+  html {
+    @apply dark;
   }
 
   body {
@@ -137,6 +146,51 @@
   }
 }
 
+@layer components {
+  /* Glassmorphic Card */
+  .glass-card {
+    @apply bg-card/60 backdrop-blur-md border border-border/30 shadow-lg;
+  }
+
+  /* Active scale for haptic feedback */
+  .active-scale {
+    @apply transition-transform duration-100 active:scale-95;
+  }
+
+  /* Glow effects */
+  .glow-orange {
+    box-shadow: 0 0 20px hsl(24 96% 53% / 0.4);
+  }
+
+  .glow-emerald {
+    box-shadow: 0 0 20px hsl(160 84% 39% / 0.4);
+  }
+
+  .glow-blue {
+    box-shadow: 0 0 20px hsl(217 91% 60% / 0.4);
+  }
+
+  /* Flame animations */
+  @keyframes flame-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.1); }
+  }
+
+  .animate-flame {
+    animation: flame-pulse 1.5s ease-in-out infinite;
+  }
+
+  /* XP bar animation */
+  @keyframes xp-fill {
+    0% { width: 0%; }
+    100% { width: var(--xp-width); }
+  }
+
+  .animate-xp {
+    animation: xp-fill 0.8s ease-out forwards;
+  }
+}
+
 @layer utilities {
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -144,5 +198,14 @@
   
   .safe-top {
     padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Text gradient */
+  .text-gradient-orange {
+    @apply bg-gradient-to-r from-primary to-orange-400 bg-clip-text text-transparent;
+  }
+
+  .text-gradient-emerald {
+    @apply bg-gradient-to-r from-accent to-emerald-400 bg-clip-text text-transparent;
   }
 }
