@@ -548,6 +548,10 @@ export type Database = {
           username: string
         }[]
       }
+      is_group_member_with: {
+        Args: { _other_user_id: string; _user_id: string }
+        Returns: boolean
+      }
       join_mutual_goal_by_invite_code: {
         Args: { p_invite_code: string }
         Returns: Json
