@@ -7,23 +7,11 @@ import {
   Users,
   Flame,
   Calendar,
-  Copy,
-  MessageCircle,
   LogOut,
-  Loader2,
-  Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +28,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { GroupTaskList } from "@/components/groups/GroupTaskList";
 import { Leaderboard } from "@/components/groups/Leaderboard";
 import { DoneButton } from "@/components/groups/DoneButton";
+import { InviteShareModal } from "@/components/groups/InviteShareModal";
 
 const GroupDetails = () => {
   const { groupId } = useParams<{ groupId: string }>();
@@ -49,9 +38,6 @@ const GroupDetails = () => {
     mutualGoals,
     isLoading,
     leaveMutualGoal,
-    copyInviteLink,
-    copyInviteCode,
-    shareToWhatsApp,
     getUserStreak,
   } = useMutualGoals();
 
@@ -262,48 +248,14 @@ const GroupDetails = () => {
         <DoneButton groupId={group.id} />
       </div>
 
-      {/* Share Dialog */}
-      <Dialog open={isShareOpen} onOpenChange={setIsShareOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Invite Friends</DialogTitle>
-            <DialogDescription>
-              Share the invite code to grow your accountability group.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 pt-4">
-            <div className="rounded-xl bg-muted/50 p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-2">Invite Code</p>
-              <p className="text-3xl font-mono font-bold tracking-widest text-primary">
-                {group.invite_code}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                variant="outline"
-                onClick={() => copyInviteCode(group.invite_code)}
-              >
-                <Copy className="mr-2 h-4 w-4" />
-                Copy Code
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => copyInviteLink(group.invite_code)}
-              >
-                <Copy className="mr-2 h-4 w-4" />
-                Copy Link
-              </Button>
-            </div>
-            <Button
-              className="w-full bg-green-500 hover:bg-green-600 text-white"
-              onClick={() => shareToWhatsApp(group)}
-            >
-              <MessageCircle className="mr-2 h-4 w-4" />
-              Share on WhatsApp
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* In-App Invite Share Modal */}
+      <InviteShareModal
+        open={isShareOpen}
+        onOpenChange={setIsShareOpen}
+        inviteCode={group.invite_code}
+        groupTitle={group.title}
+        durationDays={group.duration_days}
+      />
     </div>
   );
 };

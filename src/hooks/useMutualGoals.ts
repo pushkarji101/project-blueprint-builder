@@ -290,8 +290,8 @@ export const useMutualGoals = () => {
     }
   };
 
-  const joinMutualGoal = async (inviteCode: string) => {
-    if (!user) return false;
+  const joinMutualGoal = async (inviteCode: string): Promise<{ success: boolean; groupId?: string }> => {
+    if (!user) return { success: false };
 
     try {
       const { data, error } = await supabase.rpc("join_mutual_goal_by_invite_code", {
@@ -308,7 +308,7 @@ export const useMutualGoals = () => {
           description: result.error || "Failed to join group.",
           variant: "destructive",
         });
-        return false;
+        return { success: false };
       }
 
       await fetchMutualGoals();
@@ -318,14 +318,14 @@ export const useMutualGoals = () => {
         description: "You're now part of the accountability group.",
       });
 
-      return true;
+      return { success: true, groupId: result.mutual_goal_id };
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message || "Failed to join group.",
         variant: "destructive",
       });
-      return false;
+      return { success: false };
     }
   };
 
@@ -404,63 +404,6 @@ export const useMutualGoals = () => {
     return `${window.location.origin}/join/${inviteCode}`;
   };
 
-  const shareToWhatsApp = (goal: MutualGoal) => {
-    if (!goal?.id) {
-      toast({
-        title: "Not Ready",
-        description: "Group not ready to share yet.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const message = `🔥 Join my JAAGO accountability group
-
-🎯 Goal: ${goal.title}
-⏳ Duration: ${goal.duration_days} days
-
-👉 Join here: ${getShareLink(goal.invite_code)}
-
-"If you fail, everyone sees it."`;
-
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
-    
-    // Open WhatsApp - works on mobile (opens app) and desktop (opens web)
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-  };
-
-  const shareNative = async (goal: MutualGoal) => {
-    if (!goal?.id) {
-      toast({
-        title: "Not Ready",
-        description: "Group not ready to share yet.",
-        variant: "destructive",
-      });
-      return false;
-    }
-
-    const shareText = `🔥 Join my JAAGO accountability group
-
-🎯 Goal: ${goal.title}
-⏳ Duration: ${goal.duration_days} days
-
-"If you fail, everyone sees it."`;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: "Join JAAGO Group",
-          text: shareText,
-          url: getShareLink(goal.invite_code),
-        });
-        return true;
-      } catch (error) {
-        return false;
-      }
-    }
-    return false;
-  };
 
   const copyInviteLink = async (inviteCode: string) => {
     try {
@@ -542,8 +485,6 @@ export const useMutualGoals = () => {
     fetchDailyStatus,
     fetchMemberStreaks,
     getShareLink,
-    shareToWhatsApp,
-    shareNative,
     copyInviteLink,
     copyInviteCode,
     getMembersWithStreaks,

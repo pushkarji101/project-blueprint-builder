@@ -6,15 +6,13 @@ import {
   Link2,
   ArrowRight,
   Copy,
-  Share2,
-  MessageCircle,
   Flame,
   Check,
   X,
   Loader2,
   LogOut,
+  Share2,
   Trophy,
-  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
   DialogContent,
@@ -51,6 +48,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useMutualGoals, MutualGoal } from "@/hooks/useMutualGoals";
 import { useAuth } from "@/hooks/useAuth";
+import { InviteShareModal } from "@/components/groups/InviteShareModal";
+import jaagoLogo from "@/assets/jaago-logo.jpeg";
 
 const MutualGoals = () => {
   const navigate = useNavigate();
@@ -64,10 +63,7 @@ const MutualGoals = () => {
     leaveMutualGoal,
     updateDailyStatus,
     fetchDailyStatus,
-    copyInviteLink,
     copyInviteCode,
-    shareToWhatsApp,
-    shareNative,
     getMembersWithStreaks,
     getUserStatus,
     getUserStreak,
@@ -112,12 +108,16 @@ const MutualGoals = () => {
     if (!inviteCode.trim()) return;
 
     setIsSubmitting(true);
-    const success = await joinMutualGoal(inviteCode.trim());
+    const result = await joinMutualGoal(inviteCode.trim());
     setIsSubmitting(false);
 
-    if (success) {
+    if (result.success) {
       setInviteCode("");
       setIsJoinOpen(false);
+      // Navigate to the joined group if we have the ID
+      if (result.groupId) {
+        navigate(`/groups/${result.groupId}`);
+      }
     }
   };
 
@@ -131,21 +131,8 @@ const MutualGoals = () => {
     await leaveMutualGoal(goalId);
   };
 
-  const handleShare = async (goal: MutualGoal, method: "copy" | "code" | "whatsapp" | "native") => {
-    switch (method) {
-      case "copy":
-        await copyInviteLink(goal.invite_code);
-        break;
-      case "code":
-        await copyInviteCode(goal.invite_code);
-        break;
-      case "whatsapp":
-        shareToWhatsApp(goal);
-        break;
-      case "native":
-        await shareNative(goal);
-        break;
-    }
+  const handleCopyCode = async (goal: MutualGoal) => {
+    await copyInviteCode(goal.invite_code);
   };
 
   const openShareDialog = (goal: MutualGoal) => {
@@ -551,7 +538,10 @@ const MutualGoals = () => {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8"
-                        onClick={() => handleShare(goal, "code")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCopyCode(goal);
+                        }}
                       >
                         <Copy className="h-4 w-4" />
                       </Button>
@@ -596,9 +586,11 @@ const MutualGoals = () => {
       ) : (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center py-8">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-              <Users className="h-8 w-8 text-primary" />
-            </div>
+            <img
+              src={jaagoLogo}
+              alt="JAAGO"
+              className="h-16 w-16 rounded-2xl object-cover mb-4 opacity-80"
+            />
             <h3 className="mb-2 font-medium text-foreground">No groups yet</h3>
             <p className="mb-4 text-center text-sm text-muted-foreground">
               Create or join a group to start competing with friends
@@ -630,54 +622,16 @@ const MutualGoals = () => {
         </CardContent>
       </Card>
 
-      {/* Share Dialog */}
-      <Dialog open={isShareOpen} onOpenChange={setIsShareOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Share with Friends</DialogTitle>
-            <DialogDescription>
-              Invite friends to join your accountability group.
-            </DialogDescription>
-          </DialogHeader>
-          {selectedGoal && (
-            <div className="space-y-4 pt-4">
-              <div className="p-4 bg-muted rounded-lg text-center">
-                <p className="text-xs text-muted-foreground mb-1">Invite Code</p>
-                <p className="text-2xl font-mono font-bold tracking-widest">
-                  {selectedGoal.invite_code}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-col h-auto py-3 gap-2"
-                  onClick={() => handleShare(selectedGoal, "copy")}
-                >
-                  <Copy className="h-5 w-5" />
-                  <span className="text-xs">Copy Link</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  className="flex-col h-auto py-3 gap-2"
-                  onClick={() => handleShare(selectedGoal, "whatsapp")}
-                >
-                  <MessageCircle className="h-5 w-5" />
-                  <span className="text-xs">WhatsApp</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  className="flex-col h-auto py-3 gap-2"
-                  onClick={() => handleShare(selectedGoal, "native")}
-                >
-                  <Share2 className="h-5 w-5" />
-                  <span className="text-xs">Share</span>
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* In-App Invite Share Modal */}
+      {selectedGoal && (
+        <InviteShareModal
+          open={isShareOpen}
+          onOpenChange={setIsShareOpen}
+          inviteCode={selectedGoal.invite_code}
+          groupTitle={selectedGoal.title}
+          durationDays={selectedGoal.duration_days}
+        />
+      )}
     </div>
   );
 };
