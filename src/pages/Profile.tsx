@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Flame, Target, Settings, LogOut, User, Bell, BellOff, Edit2, Star, Trophy, ChevronRight } from "lucide-react";
+import { Flame, Target, LogOut, User, Edit2, Star, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
+
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -27,8 +27,7 @@ const Profile = () => {
     profile, 
     isLoading: profileLoading, 
     updateName, 
-    updateUsername, 
-    toggleNotifications,
+    updateUsername,
     getConsistencyLevel,
     getConsistencyLabel,
     getConsistencyColor,
@@ -96,10 +95,6 @@ const Profile = () => {
       setIsEditUsernameOpen(false);
       setNewUsername("");
     }
-  };
-
-  const handleToggleNotifications = async () => {
-    await toggleNotifications();
   };
 
   const openEditName = () => {
@@ -238,30 +233,8 @@ const Profile = () => {
 
       <Separator className="my-4" />
 
-      {/* Settings Section */}
+      {/* Actions */}
       <div className="space-y-2">
-        <Card>
-          <CardContent className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
-              {profile?.notification_enabled ? (
-                <Bell className="h-5 w-5 text-primary" />
-              ) : (
-                <BellOff className="h-5 w-5 text-muted-foreground" />
-              )}
-              <div>
-                <p className="font-medium text-foreground">Notifications</p>
-                <p className="text-xs text-muted-foreground">
-                  Daily reminders & updates
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={profile?.notification_enabled || false}
-              onCheckedChange={handleToggleNotifications}
-            />
-          </CardContent>
-        </Card>
-
         <Button
           variant="ghost"
           className="w-full justify-start gap-3 text-destructive hover:text-destructive"
