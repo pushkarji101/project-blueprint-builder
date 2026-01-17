@@ -336,12 +336,15 @@ const MutualGoals = () => {
             const todayCompleted = userStatus?.status === "completed";
 
             return (
-              <Card key={goal.id} className="overflow-hidden">
+                <Card key={goal.id} className="overflow-hidden cursor-pointer hover:border-primary/50 transition-all" onClick={() => navigate(`/groups/${goal.id}`)}>
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
                     <div
-                      className="flex-1 cursor-pointer"
-                      onClick={() => setExpandedGoal(isExpanded ? null : goal.id)}
+                      className="flex-1"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setExpandedGoal(isExpanded ? null : goal.id);
+                      }}
                     >
                       <CardTitle className="text-base">{goal.title}</CardTitle>
                       <div className="flex items-center gap-2 mt-1">

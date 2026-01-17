@@ -18,6 +18,7 @@ import Onboarding from "./pages/Onboarding";
 import Home from "./pages/Home";
 import Tasks from "./pages/Tasks";
 import MutualGoals from "./pages/MutualGoals";
+import GroupDetails from "./pages/GroupDetails";
 import Profile from "./pages/Profile";
 import SetupGoal from "./pages/SetupGoal";
 import JoinGroup from "./pages/JoinGroup";
@@ -50,6 +51,7 @@ const App = () => (
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/mutual-goals" element={<MutualGoals />} />
               <Route path="/groups" element={<MutualGoals />} />
+              <Route path="/groups/:groupId" element={<GroupDetails />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/setup-goal" element={<SetupGoal />} />
               <Route path="/join/:inviteCode" element={<JoinGroup />} />
