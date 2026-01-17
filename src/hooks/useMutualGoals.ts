@@ -89,24 +89,34 @@ export const useMutualGoals = () => {
     if (!user) return;
 
     try {
-      const { data, error } = await supabase
+      // First get all members
+      const { data: membersData, error: membersError } = await supabase
         .from("mutual_goal_members")
-        .select(`
-          *,
-          profiles:user_id (
-            name,
-            avatar_url
-          )
-        `)
+        .select("*")
         .eq("mutual_goal_id", goalId);
 
-      if (error) throw error;
+      if (membersError) throw membersError;
+
+      // Then fetch public profile data for all members using the view
+      const userIds = (membersData || []).map((m) => m.user_id);
+      const { data: profilesData, error: profilesError } = await supabase
+        .from("profiles_public")
+        .select("id, name, avatar_url")
+        .in("id", userIds);
+
+      if (profilesError) throw profilesError;
+
+      // Create a map of profiles by user id
+      const profilesMap = (profilesData || []).reduce((acc: Record<string, any>, p: any) => {
+        acc[p.id] = { name: p.name, avatar_url: p.avatar_url };
+        return acc;
+      }, {});
 
       setMembers((prev) => ({
         ...prev,
-        [goalId]: (data || []).map((m: any) => ({
+        [goalId]: (membersData || []).map((m: any) => ({
           ...m,
-          profile: m.profiles,
+          profile: profilesMap[m.user_id] || { name: "Unknown", avatar_url: null },
         })),
       }));
     } catch (error) {
