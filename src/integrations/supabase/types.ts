@@ -530,7 +530,33 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      profiles_public: {
+        Row: {
+          avatar_url: string | null
+          best_streak: number | null
+          current_streak: number | null
+          id: string | null
+          name: string | null
+          username: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          best_streak?: number | null
+          current_streak?: number | null
+          id?: string | null
+          name?: string | null
+          username?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          best_streak?: number | null
+          current_streak?: number | null
+          id?: string | null
+          name?: string | null
+          username?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       get_group_rankings: {
