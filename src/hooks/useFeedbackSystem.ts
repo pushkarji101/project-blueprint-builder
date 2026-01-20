@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useEffect, useRef, createContext, useContext, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useRef, createContext, useContext } from "react";
+import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 export type FeedbackType = 
@@ -136,12 +137,10 @@ interface FeedbackProviderProps {
 
 export function FeedbackProvider({ children }: FeedbackProviderProps) {
   const feedback = useFeedbackSystem();
-  return (
-    <FeedbackContext.Provider value={feedback}>
-      {children}
-    </FeedbackContext.Provider>
-  );
+  return React.createElement(FeedbackContext.Provider, { value: feedback }, children);
 }
+
+import React from "react";
 
 export const useFeedback = () => {
   const context = useContext(FeedbackContext);
