@@ -1,11 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Flame, Target, LogOut, User, Edit2, Star, Trophy } from "lucide-react";
+import { Flame, Target, LogOut, User, Edit2, Star, Trophy, TrendingUp, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -17,7 +16,10 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { useGoals } from "@/hooks/useGoals";
+import { useTasks } from "@/hooks/useTasks";
 import { useToast } from "@/hooks/use-toast";
+import { ProgressRing } from "@/components/feedback";
+import { cn } from "@/lib/utils";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -40,6 +42,7 @@ const Profile = () => {
     getPrimaryGoal,
     getGoalStreak,
   } = useGoals();
+  const { tasks } = useTasks();
 
   const [isEditNameOpen, setIsEditNameOpen] = useState(false);
   const [isEditUsernameOpen, setIsEditUsernameOpen] = useState(false);
@@ -50,11 +53,18 @@ const Profile = () => {
   const primaryGoal = getPrimaryGoal();
   const activeGoals = getActiveGoals();
   
-  // Calculate longest streak across all goals
+  // Calculate stats
   const longestStreak = streaks.reduce((max, s) => Math.max(max, s.longest_streak), 0);
   const currentStreak = primaryGoal 
     ? getGoalStreak(primaryGoal.id)?.current_streak || 0 
     : 0;
+  
+  // Calculate total completed tasks
+  const totalCompletedTasks = tasks.filter(t => t.completed).length;
+  
+  // Calculate consistency rate
+  const totalTasks = tasks.length;
+  const consistencyRate = totalTasks > 0 ? Math.round((totalCompletedTasks / totalTasks) * 100) : 0;
   
   const consistencyLevel = getConsistencyLevel(longestStreak);
 
@@ -115,10 +125,11 @@ const Profile = () => {
         <Skeleton className="mb-6 h-8 w-24" />
         <Skeleton className="mb-6 h-24 w-full" />
         <div className="grid grid-cols-2 gap-3 mb-6">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
         </div>
-        <Skeleton className="h-32 w-full" />
       </div>
     );
   }
@@ -134,11 +145,27 @@ const Profile = () => {
         </h1>
       </div>
 
-      {/* User Card */}
-      <Card className="mb-6">
-        <CardContent className="flex items-center gap-4 py-6">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-            <User className="h-8 w-8 text-primary" />
+      {/* User Card - Enhanced */}
+      <Card className="mb-6 glass-card overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
+        <CardContent className="relative flex items-center gap-4 py-6">
+          <div className="relative">
+            <div className={cn(
+              "flex h-16 w-16 items-center justify-center rounded-full",
+              currentStreak >= 7 
+                ? "bg-gradient-to-br from-primary to-primary/80 shadow-lg" 
+                : "bg-primary/10"
+            )}>
+              <User className={cn(
+                "h-8 w-8",
+                currentStreak >= 7 ? "text-primary-foreground" : "text-primary"
+              )} />
+            </div>
+            {currentStreak >= 7 && (
+              <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">
+                🔥
+              </div>
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
@@ -169,7 +196,7 @@ const Profile = () => {
             </div>
             <Badge 
               variant="secondary" 
-              className={`mt-2 ${getConsistencyColor(consistencyLevel)}`}
+              className={cn("mt-2", getConsistencyColor(consistencyLevel))}
             >
               {getConsistencyLabel(consistencyLevel)}
             </Badge>
@@ -177,44 +204,124 @@ const Profile = () => {
         </CardContent>
       </Card>
 
-      {/* Stats */}
+      {/* Bento Box Stats Grid */}
       <div className="mb-6 grid grid-cols-2 gap-3">
-        <Card>
-          <CardContent className="flex flex-col items-center py-4">
-            <Flame className={`mb-2 h-8 w-8 ${currentStreak > 0 ? "text-primary" : "text-muted-foreground"}`} />
-            <p className="text-2xl font-bold text-foreground">{currentStreak}</p>
+        {/* Current Streak - Large */}
+        <Card className={cn(
+          "glass-card overflow-hidden relative",
+          currentStreak > 0 && "border-primary/30"
+        )}>
+          {currentStreak >= 7 && (
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent" />
+          )}
+          <CardContent className="relative flex flex-col items-center justify-center py-5">
+            <Flame className={cn(
+              "mb-2 h-8 w-8 transition-all",
+              currentStreak >= 7 
+                ? "text-primary animate-flame" 
+                : currentStreak > 0 
+                  ? "text-primary" 
+                  : "text-muted-foreground"
+            )} />
+            <p className={cn(
+              "text-3xl font-bold tabular-nums",
+              currentStreak > 0 ? "text-foreground" : "text-muted-foreground"
+            )}>
+              {currentStreak}
+            </p>
             <p className="text-xs text-muted-foreground">Current Streak</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="flex flex-col items-center py-4">
-            <Trophy className={`mb-2 h-8 w-8 ${longestStreak > 0 ? "text-yellow-500" : "text-muted-foreground"}`} />
-            <p className="text-2xl font-bold text-foreground">{longestStreak}</p>
-            <p className="text-xs text-muted-foreground">Longest Streak</p>
+
+        {/* Longest Streak */}
+        <Card className={cn(
+          "glass-card overflow-hidden relative",
+          longestStreak >= 30 && "border-amber-500/30"
+        )}>
+          {longestStreak >= 30 && (
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/20 to-transparent" />
+          )}
+          <CardContent className="relative flex flex-col items-center justify-center py-5">
+            <Trophy className={cn(
+              "mb-2 h-8 w-8",
+              longestStreak >= 30 
+                ? "text-amber-500" 
+                : longestStreak > 0 
+                  ? "text-amber-500/70" 
+                  : "text-muted-foreground"
+            )} />
+            <p className="text-3xl font-bold tabular-nums text-foreground">
+              {longestStreak}
+            </p>
+            <p className="text-xs text-muted-foreground">Best Streak</p>
           </CardContent>
         </Card>
-      </div>
 
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <Card>
-          <CardContent className="flex flex-col items-center py-4">
-            <Target className={`mb-2 h-8 w-8 ${activeGoals.length > 0 ? "text-primary" : "text-muted-foreground"}`} />
-            <p className="text-2xl font-bold text-foreground">{activeGoals.length}</p>
+        {/* Active Goals */}
+        <Card className="glass-card overflow-hidden">
+          <CardContent className="flex flex-col items-center justify-center py-5">
+            <Target className={cn(
+              "mb-2 h-8 w-8",
+              activeGoals.length > 0 ? "text-primary" : "text-muted-foreground"
+            )} />
+            <p className="text-3xl font-bold tabular-nums text-foreground">
+              {activeGoals.length}
+            </p>
             <p className="text-xs text-muted-foreground">Active Goals</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="flex flex-col items-center py-4">
-            <Star className={`mb-2 h-8 w-8 ${primaryGoal ? "text-primary fill-primary" : "text-muted-foreground"}`} />
-            <p className="text-2xl font-bold text-foreground">{primaryGoal ? "1" : "0"}</p>
-            <p className="text-xs text-muted-foreground">Primary Goal</p>
+
+        {/* Consistency Rate - With Ring */}
+        <Card className={cn(
+          "glass-card overflow-hidden relative",
+          consistencyRate >= 80 && "border-accent/30"
+        )}>
+          {consistencyRate >= 80 && (
+            <div className="absolute inset-0 bg-gradient-to-br from-accent/20 to-transparent" />
+          )}
+          <CardContent className="relative flex flex-col items-center justify-center py-4">
+            <ProgressRing
+              progress={consistencyRate}
+              size={56}
+              strokeWidth={5}
+              glowColor={consistencyRate >= 80 ? "accent" : "primary"}
+              showPercentage={false}
+            >
+              <TrendingUp className={cn(
+                "h-5 w-5",
+                consistencyRate >= 80 ? "text-accent" : "text-primary"
+              )} />
+            </ProgressRing>
+            <p className="text-lg font-bold tabular-nums text-foreground mt-1">
+              {consistencyRate}%
+            </p>
+            <p className="text-xs text-muted-foreground">Consistency</p>
           </CardContent>
         </Card>
       </div>
 
+      {/* Tasks Completed Stat */}
+      <Card className="mb-6 glass-card">
+        <CardContent className="flex items-center justify-between py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/20">
+              <CheckCircle2 className="h-5 w-5 text-accent" />
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Tasks Completed</p>
+              <p className="text-xl font-bold text-foreground">{totalCompletedTasks}</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Total tracked</p>
+            <p className="text-sm font-medium text-foreground">{totalTasks} tasks</p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Primary Goal */}
       {primaryGoal && (
-        <Card className="mb-6 border-primary/20 bg-primary/5">
+        <Card className="mb-6 border-primary/20 bg-primary/5 glass-card">
           <CardContent className="py-4">
             <div className="flex items-center gap-2 mb-1">
               <Star className="h-4 w-4 text-primary fill-primary" />
