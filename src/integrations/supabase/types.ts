@@ -14,13 +14,481 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      daily_tasks: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          created_at: string
+          goal_id: string | null
+          id: string
+          task_date: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          goal_id?: string | null
+          id?: string
+          task_date?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          goal_id?: string | null
+          id?: string
+          task_date?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_tasks_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goal_streaks: {
+        Row: {
+          current_streak: number
+          goal_id: string
+          id: string
+          last_completed_date: string | null
+          longest_streak: number
+          streak_broken_at: string | null
+          user_id: string
+        }
+        Insert: {
+          current_streak?: number
+          goal_id: string
+          id?: string
+          last_completed_date?: string | null
+          longest_streak?: number
+          streak_broken_at?: string | null
+          user_id: string
+        }
+        Update: {
+          current_streak?: number
+          goal_id?: string
+          id?: string
+          last_completed_date?: string | null
+          longest_streak?: number
+          streak_broken_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_streaks_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: true
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          can_edit_after: string
+          category: string
+          created_at: string
+          duration_days: number
+          end_date: string
+          id: string
+          is_active: boolean
+          is_primary: boolean
+          start_date: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          can_edit_after?: string
+          category?: string
+          created_at?: string
+          duration_days?: number
+          end_date: string
+          id?: string
+          is_active?: boolean
+          is_primary?: boolean
+          start_date?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          can_edit_after?: string
+          category?: string
+          created_at?: string
+          duration_days?: number
+          end_date?: string
+          id?: string
+          is_active?: boolean
+          is_primary?: boolean
+          start_date?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      group_member_streaks: {
+        Row: {
+          current_streak: number
+          id: string
+          last_completed_date: string | null
+          longest_streak: number
+          mutual_goal_id: string
+          streak_broken_at: string | null
+          user_id: string
+        }
+        Insert: {
+          current_streak?: number
+          id?: string
+          last_completed_date?: string | null
+          longest_streak?: number
+          mutual_goal_id: string
+          streak_broken_at?: string | null
+          user_id: string
+        }
+        Update: {
+          current_streak?: number
+          id?: string
+          last_completed_date?: string | null
+          longest_streak?: number
+          mutual_goal_id?: string
+          streak_broken_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_member_streaks_mutual_goal_id_fkey"
+            columns: ["mutual_goal_id"]
+            isOneToOne: false
+            referencedRelation: "mutual_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_tasks: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          group_id: string
+          id: string
+          is_active: boolean
+          order_index: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          group_id: string
+          id?: string
+          is_active?: boolean
+          order_index?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          group_id?: string
+          id?: string
+          is_active?: boolean
+          order_index?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_tasks_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "mutual_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mutual_goal_daily_status: {
+        Row: {
+          completed_at: string | null
+          id: string
+          mutual_goal_id: string
+          status: string
+          status_date: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          id?: string
+          mutual_goal_id: string
+          status?: string
+          status_date?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          id?: string
+          mutual_goal_id?: string
+          status?: string
+          status_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mutual_goal_daily_status_mutual_goal_id_fkey"
+            columns: ["mutual_goal_id"]
+            isOneToOne: false
+            referencedRelation: "mutual_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mutual_goal_members: {
+        Row: {
+          id: string
+          joined_at: string
+          mutual_goal_id: string
+          total_completed: number
+          total_failed: number
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          mutual_goal_id: string
+          total_completed?: number
+          total_failed?: number
+          user_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          mutual_goal_id?: string
+          total_completed?: number
+          total_failed?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mutual_goal_members_mutual_goal_id_fkey"
+            columns: ["mutual_goal_id"]
+            isOneToOne: false
+            referencedRelation: "mutual_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mutual_goals: {
+        Row: {
+          created_at: string
+          creator_id: string
+          description: string | null
+          duration_days: number
+          end_date: string
+          id: string
+          invite_code: string
+          invite_link: string | null
+          is_active: boolean
+          start_date: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          description?: string | null
+          duration_days?: number
+          end_date: string
+          id?: string
+          invite_code: string
+          invite_link?: string | null
+          is_active?: boolean
+          start_date?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          description?: string | null
+          duration_days?: number
+          end_date?: string
+          id?: string
+          invite_code?: string
+          invite_link?: string | null
+          is_active?: boolean
+          start_date?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          created_at: string
+          group_id: string | null
+          id: string
+          message: string
+          read: boolean
+          sent_at: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          message: string
+          read?: boolean
+          sent_at?: string
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          message?: string
+          read?: boolean
+          sent_at?: string
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "mutual_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          id: string
+          name: string
+          notification_enabled: boolean
+          onboarding_completed: boolean
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          id: string
+          name?: string
+          notification_enabled?: boolean
+          onboarding_completed?: boolean
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          notification_enabled?: boolean
+          onboarding_completed?: boolean
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      task_completions: {
+        Row: {
+          completed_at: string
+          id: string
+          local_day: string
+          task_id: string
+          timezone: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string
+          id?: string
+          local_day: string
+          task_id: string
+          timezone?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          id?: string
+          local_day?: string
+          task_id?: string
+          timezone?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_completions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "group_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      profiles_public: {
+        Row: {
+          avatar_url: string | null
+          id: string | null
+          name: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          id?: string | null
+          name?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          id?: string | null
+          name?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      get_group_rankings: {
+        Args: { p_group_id: string }
+        Returns: {
+          avatar_url: string
+          completion_rate: number
+          current_streak: number
+          display_name: string
+          longest_streak: number
+          rank: number
+          today_status: string
+          total_completed: number
+          user_id: string
+          username: string
+        }[]
+      }
+      is_group_member: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
+      join_mutual_goal_by_invite_code: {
+        Args: { p_invite_code: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
