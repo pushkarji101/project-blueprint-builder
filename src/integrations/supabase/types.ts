@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.1"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -57,43 +57,37 @@ export type Database = {
       }
       goal_streaks: {
         Row: {
-          created_at: string
           current_streak: number
           goal_id: string
           id: string
           last_completed_date: string | null
           longest_streak: number
           streak_broken_at: string | null
-          updated_at: string
           user_id: string
         }
         Insert: {
-          created_at?: string
           current_streak?: number
           goal_id: string
           id?: string
           last_completed_date?: string | null
           longest_streak?: number
           streak_broken_at?: string | null
-          updated_at?: string
           user_id: string
         }
         Update: {
-          created_at?: string
           current_streak?: number
           goal_id?: string
           id?: string
           last_completed_date?: string | null
           longest_streak?: number
           streak_broken_at?: string | null
-          updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "goal_streaks_goal_id_fkey"
             columns: ["goal_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "goals"
             referencedColumns: ["id"]
           },
@@ -102,7 +96,7 @@ export type Database = {
       goals: {
         Row: {
           can_edit_after: string
-          category: Database["public"]["Enums"]["goal_category"] | null
+          category: string
           created_at: string
           duration_days: number
           end_date: string
@@ -116,10 +110,10 @@ export type Database = {
         }
         Insert: {
           can_edit_after?: string
-          category?: Database["public"]["Enums"]["goal_category"] | null
+          category?: string
           created_at?: string
           duration_days?: number
-          end_date?: string
+          end_date: string
           id?: string
           is_active?: boolean
           is_primary?: boolean
@@ -130,7 +124,7 @@ export type Database = {
         }
         Update: {
           can_edit_after?: string
-          category?: Database["public"]["Enums"]["goal_category"] | null
+          category?: string
           created_at?: string
           duration_days?: number
           end_date?: string
@@ -146,36 +140,30 @@ export type Database = {
       }
       group_member_streaks: {
         Row: {
-          created_at: string
           current_streak: number
           id: string
           last_completed_date: string | null
           longest_streak: number
           mutual_goal_id: string
           streak_broken_at: string | null
-          updated_at: string
           user_id: string
         }
         Insert: {
-          created_at?: string
           current_streak?: number
           id?: string
           last_completed_date?: string | null
           longest_streak?: number
           mutual_goal_id: string
           streak_broken_at?: string | null
-          updated_at?: string
           user_id: string
         }
         Update: {
-          created_at?: string
           current_streak?: number
           id?: string
           last_completed_date?: string | null
           longest_streak?: number
           mutual_goal_id?: string
           streak_broken_at?: string | null
-          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -235,7 +223,6 @@ export type Database = {
       mutual_goal_daily_status: {
         Row: {
           completed_at: string | null
-          created_at: string
           id: string
           mutual_goal_id: string
           status: string
@@ -244,7 +231,6 @@ export type Database = {
         }
         Insert: {
           completed_at?: string | null
-          created_at?: string
           id?: string
           mutual_goal_id: string
           status?: string
@@ -253,7 +239,6 @@ export type Database = {
         }
         Update: {
           completed_at?: string | null
-          created_at?: string
           id?: string
           mutual_goal_id?: string
           status?: string
@@ -275,7 +260,6 @@ export type Database = {
           id: string
           joined_at: string
           mutual_goal_id: string
-          role: string | null
           total_completed: number
           total_failed: number
           user_id: string
@@ -284,7 +268,6 @@ export type Database = {
           id?: string
           joined_at?: string
           mutual_goal_id: string
-          role?: string | null
           total_completed?: number
           total_failed?: number
           user_id: string
@@ -293,7 +276,6 @@ export type Database = {
           id?: string
           joined_at?: string
           mutual_goal_id?: string
-          role?: string | null
           total_completed?: number
           total_failed?: number
           user_id?: string
@@ -310,54 +292,42 @@ export type Database = {
       }
       mutual_goals: {
         Row: {
-          active_window_end: string | null
-          active_window_start: string | null
           created_at: string
           creator_id: string
           description: string | null
           duration_days: number
           end_date: string
-          goal_description: string | null
           id: string
           invite_code: string
           invite_link: string | null
           is_active: boolean
           start_date: string
-          status: string | null
           title: string
         }
         Insert: {
-          active_window_end?: string | null
-          active_window_start?: string | null
           created_at?: string
           creator_id: string
           description?: string | null
-          duration_days: number
+          duration_days?: number
           end_date: string
-          goal_description?: string | null
           id?: string
-          invite_code?: string
+          invite_code: string
           invite_link?: string | null
           is_active?: boolean
           start_date?: string
-          status?: string | null
           title: string
         }
         Update: {
-          active_window_end?: string | null
-          active_window_start?: string | null
           created_at?: string
           creator_id?: string
           description?: string | null
           duration_days?: number
           end_date?: string
-          goal_description?: string | null
           id?: string
           invite_code?: string
           invite_link?: string | null
           is_active?: boolean
           start_date?: string
-          status?: string | null
           title?: string
         }
         Relationships: []
@@ -382,7 +352,7 @@ export type Database = {
           read?: boolean
           sent_at?: string
           title: string
-          type: string
+          type?: string
           user_id: string
         }
         Update: {
@@ -409,91 +379,39 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
-          best_streak: number | null
-          bio: string | null
           created_at: string
-          current_streak: number | null
           id: string
-          last_activity_at: string | null
           name: string
           notification_enabled: boolean
           onboarding_completed: boolean
-          theme_preference: string | null
-          timezone: string | null
           updated_at: string
           username: string | null
         }
         Insert: {
           avatar_url?: string | null
-          best_streak?: number | null
-          bio?: string | null
           created_at?: string
-          current_streak?: number | null
           id: string
-          last_activity_at?: string | null
-          name: string
+          name?: string
           notification_enabled?: boolean
           onboarding_completed?: boolean
-          theme_preference?: string | null
-          timezone?: string | null
           updated_at?: string
           username?: string | null
         }
         Update: {
           avatar_url?: string | null
-          best_streak?: number | null
-          bio?: string | null
           created_at?: string
-          current_streak?: number | null
           id?: string
-          last_activity_at?: string | null
           name?: string
           notification_enabled?: boolean
           onboarding_completed?: boolean
-          theme_preference?: string | null
-          timezone?: string | null
           updated_at?: string
           username?: string | null
-        }
-        Relationships: []
-      }
-      streaks: {
-        Row: {
-          created_at: string
-          current_streak: number
-          id: string
-          last_completed_date: string | null
-          longest_streak: number
-          streak_broken_at: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          current_streak?: number
-          id?: string
-          last_completed_date?: string | null
-          longest_streak?: number
-          streak_broken_at?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          current_streak?: number
-          id?: string
-          last_completed_date?: string | null
-          longest_streak?: number
-          streak_broken_at?: string | null
-          updated_at?: string
-          user_id?: string
         }
         Relationships: []
       }
       task_completions: {
         Row: {
           completed_at: string
-          created_at: string
           id: string
           local_day: string
           task_id: string
@@ -502,16 +420,14 @@ export type Database = {
         }
         Insert: {
           completed_at?: string
-          created_at?: string
           id?: string
-          local_day?: string
+          local_day: string
           task_id: string
           timezone?: string
           user_id: string
         }
         Update: {
           completed_at?: string
-          created_at?: string
           id?: string
           local_day?: string
           task_id?: string
@@ -533,27 +449,18 @@ export type Database = {
       profiles_public: {
         Row: {
           avatar_url: string | null
-          best_streak: number | null
-          current_streak: number | null
           id: string | null
           name: string | null
-          username: string | null
         }
         Insert: {
           avatar_url?: string | null
-          best_streak?: number | null
-          current_streak?: number | null
           id?: string | null
           name?: string | null
-          username?: string | null
         }
         Update: {
           avatar_url?: string | null
-          best_streak?: number | null
-          current_streak?: number | null
           id?: string | null
           name?: string | null
-          username?: string | null
         }
         Relationships: []
       }
@@ -574,16 +481,8 @@ export type Database = {
           username: string
         }[]
       }
-      is_group_admin: {
-        Args: { p_group_id: string; p_user_id: string }
-        Returns: boolean
-      }
-      is_group_member_with: {
-        Args: { _other_user_id: string; _user_id: string }
-        Returns: boolean
-      }
-      is_group_member_with_user: {
-        Args: { p_other_user_id: string }
+      is_group_member: {
+        Args: { _group_id: string; _user_id: string }
         Returns: boolean
       }
       join_mutual_goal_by_invite_code: {
@@ -592,7 +491,7 @@ export type Database = {
       }
     }
     Enums: {
-      goal_category: "career" | "fitness" | "skill" | "money" | "discipline"
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -719,8 +618,6 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {
-      goal_category: ["career", "fitness", "skill", "money", "discipline"],
-    },
+    Enums: {},
   },
 } as const

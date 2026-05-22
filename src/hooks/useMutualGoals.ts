@@ -259,6 +259,7 @@ export const useMutualGoals = () => {
           description,
           duration_days: durationDays,
           end_date: endDate.toISOString().split("T")[0],
+          invite_code: inviteCode,
           invite_link: inviteLink,
         })
         .select()
